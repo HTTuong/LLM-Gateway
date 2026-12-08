@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Secret scan
+        run: npm run check:secrets
+      - name: Style check (no long dashes or arrows)
+        run: npm run check:style
+      - name: Format
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images
+        run: docker compose build
+      - name: Start stack and check health
+        run: |
+          docker compose up -d
+          for i in $(seq 1 30); do curl -fs localhost:3000/health && break; sleep 2; done
+          curl -fs localhost:3000/health
+          curl -fs localhost:8080/ | grep -q 'LLM Gateway'
+          curl -fs localhost:8080/api/health
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs

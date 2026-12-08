@@ -1,13 +1,28 @@
+import { resolve } from 'node:path';
 import { z } from 'zod';
+
+const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
 
 /** Environment variables are validated once at startup; the process exits on invalid config. */
 export const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
-  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
+  DATABASE_URL: z.string().default('postgresql://gateway:gateway@localhost:5432/gateway'),
+  PROMPTS_DIR: z.string().default(resolve(process.cwd(), '../../prompts')),
+  LLM_PROVIDER: z.enum(['mock']).default('mock'),
+  LLM_MODEL: z.string().min(1).default('mock-triage-1'),
+  TRIAGE_PROMPT_VERSION: z.string().default('triage.v1'),
+  REDACT_INPUT: bool.default(false),
+  MAX_INPUT_CHARS: z.coerce.number().int().positive().default(4000),
+  MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(300),
+  /** Optional dev key created at startup so the quick start works without a manual step. */
+  SEED_API_KEY: z.string().min(16).optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
+
+export const ENV = Symbol('ENV');
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const parsed = EnvSchema.safeParse(source);

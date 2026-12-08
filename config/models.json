@@ -1,0 +1,24 @@
+{
+  "currency": "USD",
+  "lastChecked": "2026-12-08",
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "note": "Local Ollama and mock models cost nothing to run. To make cost controls and cost per correct item meaningful, they are priced at a reference list price (referencePricing). Every cost this gateway reports is a reference cost, not an invoice.",
+  "prices": {
+    "claude-haiku-5-5": {
+      "inputPerMTok": 0.1,
+      "outputPerMTok": 0.5,
+      "longContext": { "thresholdInputTokens": 100000, "inputPerMTok": 0.5, "outputPerMTok": 2.5 }
+    },
+    "claude-sonnet-5-5": {
+      "inputPerMTok": 2,
+      "outputPerMTok": 10
+    }
+  },
+  "models": {
+    "mock-triage-1": { "provider": "mock", "referencePricing": "claude-haiku-5-5" },
+    "qwen2.5:3b": { "provider": "ollama", "referencePricing": "claude-haiku-5-5" },
+    "qwen2.5:1.5b": { "provider": "ollama", "referencePricing": "claude-haiku-5-5" },
+    "claude-haiku-5-5": { "provider": "anthropic", "referencePricing": "claude-haiku-5-5" },
+    "claude-sonnet-5-5": { "provider": "anthropic", "referencePricing": "claude-sonnet-5-5" }
+  }
+}

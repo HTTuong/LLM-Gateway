@@ -10,6 +10,7 @@ import { PrismaService } from './db/prisma.service.js';
 import { HealthController } from './health/health.controller.js';
 import { createLlmClient } from './llm/llm.factory.js';
 import { LLM_CLIENT } from './llm/llm.types.js';
+import { PriceBook } from './pricing/pricing.js';
 import { PromptStore } from './prompts/prompt-loader.js';
 import {
   PrismaRequestLogRepository,
@@ -28,6 +29,15 @@ import { TriageService } from './triage/triage.service.js';
       provide: PromptStore,
       inject: [ENV],
       useFactory: (env: Env) => new PromptStore(env.PROMPTS_DIR),
+    },
+    {
+      provide: PriceBook,
+      inject: [ENV],
+      useFactory: (env: Env) => {
+        const book = PriceBook.fromFile(env.PRICE_CONFIG_PATH);
+        book.priceFor(env.LLM_MODEL); // fail fast on an unpriced model
+        return book;
+      },
     },
     PrismaService,
     PrismaApiKeyRepository,

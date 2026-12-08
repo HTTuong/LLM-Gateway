@@ -1,7 +1,8 @@
 import { performance } from 'node:perf_hooks';
 import { Inject, Injectable } from '@nestjs/common';
-import { type TriageResponse, type TriageResult } from '@llm-gateway/shared';
+import { type TriageResponse, type TriageResult, TriageResultSchema } from '@llm-gateway/shared';
 import { type Logger } from 'pino';
+import { z } from 'zod';
 import { ENV, type Env } from '../config/env.js';
 import { AppError } from '../common/errors.js';
 import { normalizeInput, sha256 } from '../common/hash.js';
@@ -13,6 +14,7 @@ import {
   type LlmMessage,
   type LlmResponse,
 } from '../llm/llm.types.js';
+import { PriceBook } from '../pricing/pricing.js';
 import { PromptStore, renderTemplate } from '../prompts/prompt-loader.js';
 import {
   REQUEST_LOG_REPOSITORY,
@@ -24,7 +26,15 @@ import { parseTriageOutput } from './parse-output.js';
 export interface TriageContext {
   requestId: string;
   apiKeyId: string | null;
+  /** Streams text deltas of the first model call to the caller (SSE endpoint). */
+  onToken?: (delta: string) => void;
+  /** Aborts in-flight model calls, for example when a streaming client disconnects. */
+  signal?: AbortSignal;
+  endpoint?: string;
 }
+
+/** JSON schema handed to providers that support constrained output. */
+const TRIAGE_JSON_SCHEMA = z.toJSONSchema(TriageResultSchema) as Record<string, unknown>;
 
 const REPAIR_PROMPT = 'repair.v1';
 
@@ -37,6 +47,8 @@ interface CallStats {
   llmCalls: number;
   inputTokens: number;
   outputTokens: number;
+  costUsd: number;
+  ttftMs: number | null;
   schemaFailed: boolean;
   repaired: boolean;
 }
@@ -47,6 +59,7 @@ export class TriageService {
     @Inject(ENV) private readonly env: Env,
     @Inject(LLM_CLIENT) private readonly llm: LlmClient,
     private readonly prompts: PromptStore,
+    private readonly prices: PriceBook,
     @Inject(REQUEST_LOG_REPOSITORY) private readonly requestLog: RequestLogRepository,
     @Inject(LOGGER) private readonly logger: Logger,
   ) {}
@@ -68,13 +81,15 @@ export class TriageService {
       llmCalls: 0,
       inputTokens: 0,
       outputTokens: 0,
+      costUsd: 0,
+      ttftMs: null,
       schemaFailed: false,
       repaired: false,
     };
     const base = {
       id: ctx.requestId,
       apiKeyId: ctx.apiKeyId,
-      endpoint: '/v1/triage',
+      endpoint: ctx.endpoint ?? '/v1/triage',
       provider: this.llm.provider,
       model,
       promptVersion,
@@ -84,7 +99,7 @@ export class TriageService {
     };
 
     try {
-      const result = await this.runWithRepair(ticket, promptVersion, model, stats);
+      const result = await this.runWithRepair(ticket, promptVersion, model, stats, ctx);
       const latencyMs = Math.round(performance.now() - started);
       await this.record({ ...base, ...stats, status: 'ok', errorCode: null, latencyMs });
       return {
@@ -97,6 +112,9 @@ export class TriageService {
           input_tokens: stats.inputTokens,
           output_tokens: stats.outputTokens,
           latency_ms: latencyMs,
+          ttft_ms: stats.ttftMs,
+          cost_usd: stats.costUsd,
+          cost_basis: this.prices.priceFor(model).basis,
           cache_hit: false,
           schema_failed: stats.schemaFailed,
           repaired: stats.repaired,
@@ -117,13 +135,15 @@ export class TriageService {
     promptVersion: string,
     model: string,
     stats: CallStats,
+    ctx: TriageContext,
   ): Promise<TriageResult> {
     const prompt = this.prompts.get(promptVersion);
+    const jsonSchema = prompt.output === 'json_schema' ? TRIAGE_JSON_SCHEMA : undefined;
     const messages: LlmMessage[] = [
       { role: 'user', content: renderTemplate(prompt.user, { ticket: escapeTicket(ticket) }) },
     ];
 
-    const first = await this.call(model, prompt.system, messages, stats);
+    const first = await this.call(model, prompt.system, messages, stats, jsonSchema, ctx);
     const parsed = parseTriageOutput(first.text);
     if (parsed.ok) return parsed.value;
 
@@ -138,6 +158,8 @@ export class TriageService {
         { role: 'user', content: renderTemplate(repair.user, { error: parsed.error }) },
       ],
       stats,
+      jsonSchema,
+      { ...ctx, onToken: undefined },
     );
     const repaired = parseTriageOutput(second.text);
     if (!repaired.ok) {
@@ -155,6 +177,8 @@ export class TriageService {
     system: string,
     messages: LlmMessage[],
     stats: CallStats,
+    jsonSchema: Record<string, unknown> | undefined,
+    ctx: TriageContext,
   ): Promise<LlmResponse> {
     stats.llmCalls += 1;
     const response = await this.llm.complete({
@@ -162,9 +186,15 @@ export class TriageService {
       system,
       messages,
       maxOutputTokens: this.env.MAX_OUTPUT_TOKENS,
+      ...(jsonSchema ? { jsonSchema } : {}),
+      ...(ctx.onToken ? { onToken: ctx.onToken } : {}),
+      ...(ctx.signal ? { signal: ctx.signal } : {}),
     });
     stats.inputTokens += response.usage.inputTokens;
     stats.outputTokens += response.usage.outputTokens;
+    // Cost per call, then summed: each call is priced on its own prompt length.
+    stats.costUsd = round8(stats.costUsd + this.prices.cost(model, response.usage));
+    stats.ttftMs ??= response.ttftMs;
     return response;
   }
 
@@ -180,7 +210,9 @@ export class TriageService {
         input_hash: entry.inputHash,
         input_tokens: entry.inputTokens,
         output_tokens: entry.outputTokens,
+        cost_usd: entry.costUsd,
         latency_ms: entry.latencyMs,
+        ttft_ms: entry.ttftMs,
         llm_calls: entry.llmCalls,
         schema_failed: entry.schemaFailed,
         repaired: entry.repaired,
@@ -193,6 +225,10 @@ export class TriageService {
       this.logger.error({ request_id: entry.id, err }, 'failed to write request log');
     }
   }
+}
+
+function round8(n: number): number {
+  return Math.round(n * 1e8) / 1e8;
 }
 
 function toAppError(e: unknown): AppError {

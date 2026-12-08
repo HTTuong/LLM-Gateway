@@ -19,7 +19,8 @@
     "test": "npm run build:shared && npm run test --workspaces --if-present",
     "check:secrets": "node scripts/secret-scan.mjs --all",
     "check:style": "node scripts/style-check.mjs",
-    "prepare": "simple-git-hooks || true"
+    "prepare": "simple-git-hooks || true",
+    "test:integration": "npm run build:shared && npm run test:integration -w @llm-gateway/api"
   },
   "simple-git-hooks": {
     "pre-commit": "node scripts/secret-scan.mjs --staged && node scripts/style-check.mjs"
@@ -38,6 +39,8 @@
   },
   "allowScripts": {
     "@swc/core@1.16.30": true,
-    "simple-git-hooks@2.14.0": true
+    "simple-git-hooks@2.14.0": true,
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
   }
 }

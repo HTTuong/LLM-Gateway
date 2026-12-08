@@ -163,4 +163,12 @@ describe('HTTP API (in-memory repositories, mock LLM)', () => {
     expect(res.body.meta.cost_basis).toMatch(/^reference:/);
     expect(res.body.meta).toHaveProperty('ttft_ms');
   });
+
+  it('validates the metrics days parameter', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/metrics/daily?days=500')
+      .set('x-api-key', KEY);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_INPUT');
+  });
 });

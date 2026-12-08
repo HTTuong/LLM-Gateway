@@ -4,6 +4,8 @@ import { join } from 'node:path';
 export interface PromptTemplate {
   /** For example "triage.v1"; read from the front matter, must match the file name. */
   version: string;
+  /** "text": JSON requested in the prompt only. "json_schema": output constrained by the provider. */
+  output: 'text' | 'json_schema';
   system: string;
   user: string;
 }
@@ -25,7 +27,11 @@ export function parsePrompt(source: string): PromptTemplate {
   const userMatch = /^# User\n([\s\S]*)$/m.exec(body);
   if (!userMatch?.[1]) throw new Error(`Prompt ${version} has no "# User" section`);
 
-  return { version, system: systemMatch?.[1]?.trim() ?? '', user: userMatch[1].trim() };
+  const output = fm[1]?.match(/^output:\s*(\S+)\s*$/m)?.[1] ?? 'text';
+  if (output !== 'text' && output !== 'json_schema') {
+    throw new Error(`Prompt ${version} has invalid output mode "${output}"`);
+  }
+  return { version, output, system: systemMatch?.[1]?.trim() ?? '', user: userMatch[1].trim() };
 }
 
 /** Replaces {{name}} placeholders. Unknown placeholders are an error, not silently left in. */

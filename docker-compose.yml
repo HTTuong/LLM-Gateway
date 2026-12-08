@@ -26,6 +26,9 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://gateway:gateway@db:5432/gateway
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_MODEL: ${LLM_MODEL:-mock-triage-1}
+      # Ollama runs on the host (it uses the Mac GPU); containers reach it here.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       SEED_API_KEY: ${SEED_API_KEY:-gw_local_dev_key_change_me}
     ports:
       - '3000:3000'

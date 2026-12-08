@@ -13,6 +13,8 @@ export interface LlmRequest {
   /** When set, the provider is asked to constrain output to this JSON schema. */
   jsonSchema?: Record<string, unknown>;
   signal?: AbortSignal;
+  /** Called with each text delta as it streams in (used by the SSE endpoint). */
+  onToken?: (delta: string) => void;
 }
 
 export interface LlmUsage {
@@ -25,6 +27,8 @@ export interface LlmResponse {
   model: string;
   usage: LlmUsage;
   stopReason: string;
+  /** Milliseconds from sending the request to the first non-empty text delta; null if not streamed. */
+  ttftMs: number | null;
 }
 
 /** Provider-neutral client. Adapters translate provider errors into LlmError. */

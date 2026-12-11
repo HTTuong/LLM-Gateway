@@ -14,6 +14,7 @@ import {
   type LlmMessage,
   type LlmResponse,
 } from '../llm/llm.types.js';
+import { type RetryPolicy, withRetry } from '../llm/retry.js';
 import { PriceBook } from '../pricing/pricing.js';
 import { PromptStore, renderTemplate } from '../prompts/prompt-loader.js';
 import {
@@ -51,10 +52,13 @@ interface CallStats {
   ttftMs: number | null;
   schemaFailed: boolean;
   repaired: boolean;
+  retryCount: number;
 }
 
 @Injectable()
 export class TriageService {
+  private readonly retryPolicy: RetryPolicy;
+
   constructor(
     @Inject(ENV) private readonly env: Env,
     @Inject(LLM_CLIENT) private readonly llm: LlmClient,
@@ -62,7 +66,13 @@ export class TriageService {
     private readonly prices: PriceBook,
     @Inject(REQUEST_LOG_REPOSITORY) private readonly requestLog: RequestLogRepository,
     @Inject(LOGGER) private readonly logger: Logger,
-  ) {}
+  ) {
+    this.retryPolicy = {
+      maxRetries: env.LLM_MAX_RETRIES,
+      baseDelayMs: env.LLM_RETRY_BASE_MS,
+      maxDelayMs: env.LLM_RETRY_MAX_MS,
+    };
+  }
 
   async triage(rawTicket: string, ctx: TriageContext): Promise<TriageResponse> {
     const started = performance.now();
@@ -85,6 +95,7 @@ export class TriageService {
       ttftMs: null,
       schemaFailed: false,
       repaired: false,
+      retryCount: 0,
     };
     const base = {
       id: ctx.requestId,
@@ -119,6 +130,7 @@ export class TriageService {
           schema_failed: stats.schemaFailed,
           repaired: stats.repaired,
           llm_calls: stats.llmCalls,
+          retries: stats.retryCount,
         },
       };
     } catch (e) {
@@ -180,16 +192,42 @@ export class TriageService {
     jsonSchema: Record<string, unknown> | undefined,
     ctx: TriageContext,
   ): Promise<LlmResponse> {
-    stats.llmCalls += 1;
-    const response = await this.llm.complete({
-      model,
-      system,
-      messages,
-      maxOutputTokens: this.env.MAX_OUTPUT_TOKENS,
-      ...(jsonSchema ? { jsonSchema } : {}),
-      ...(ctx.onToken ? { onToken: ctx.onToken } : {}),
-      ...(ctx.signal ? { signal: ctx.signal } : {}),
-    });
+    // Once text has reached a streaming caller, a retry would send it a second reply.
+    let streamed = false;
+    const onToken = ctx.onToken;
+    const response = await withRetry(
+      () => {
+        stats.llmCalls += 1;
+        return this.llm.complete({
+          model,
+          system,
+          messages,
+          maxOutputTokens: this.env.MAX_OUTPUT_TOKENS,
+          ...(jsonSchema ? { jsonSchema } : {}),
+          ...(onToken
+            ? {
+                onToken: (delta: string) => {
+                  streamed = true;
+                  onToken(delta);
+                },
+              }
+            : {}),
+          ...(ctx.signal ? { signal: ctx.signal } : {}),
+        });
+      },
+      this.retryPolicy,
+      {
+        ...(ctx.signal ? { signal: ctx.signal } : {}),
+        canRetry: () => !streamed,
+        onRetry: (err, retry, delayMs) => {
+          stats.retryCount += 1;
+          this.logger.warn(
+            { request_id: ctx.requestId, kind: err.kind, retry, delay_ms: delayMs },
+            'retrying model call',
+          );
+        },
+      },
+    );
     stats.inputTokens += response.usage.inputTokens;
     stats.outputTokens += response.usage.outputTokens;
     // Cost per call, then summed: each call is priced on its own prompt length.
@@ -214,6 +252,7 @@ export class TriageService {
         latency_ms: entry.latencyMs,
         ttft_ms: entry.ttftMs,
         llm_calls: entry.llmCalls,
+        retries: entry.retryCount,
         schema_failed: entry.schemaFailed,
         repaired: entry.repaired,
       },

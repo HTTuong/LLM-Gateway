@@ -15,6 +15,11 @@ export const EnvSchema = z.object({
   OLLAMA_BASE_URL: z.url().default('http://localhost:11434'),
   /** Per-call timeout for the model, in milliseconds. */
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
+  /** Retries per model call for rate limits, 5xx and connection failures. 0 disables. */
+  LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  /** Backoff cap for the first retry, doubled per retry (full jitter). */
+  LLM_RETRY_BASE_MS: z.coerce.number().int().min(0).default(250),
+  LLM_RETRY_MAX_MS: z.coerce.number().int().min(0).default(2000),
   LLM_MODEL: z.string().min(1).default('mock-triage-1'),
   TRIAGE_PROMPT_VERSION: z.string().default('triage.v1'),
   REDACT_INPUT: bool.default(false),

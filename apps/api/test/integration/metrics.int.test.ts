@@ -60,7 +60,7 @@ describe('GET /v1/metrics/daily with Postgres', () => {
           costUsd: 0,
         }),
         row({ cacheHit: true, latencyMs: 1, inputTokens: 0, outputTokens: 0, costUsd: 0 }),
-        row({ schemaFailed: true, repaired: true, latencyMs: 550, ttftMs: 55 }),
+        row({ schemaFailed: true, repaired: true, latencyMs: 550, ttftMs: 55, retryCount: 2 }),
         // Another model on the same day, and another key that must not be visible.
         row({ model: 'qwen2.5:1.5b', latencyMs: 300 }),
         row({ apiKeyId: otherKeyId, latencyMs: 99999 }),
@@ -104,6 +104,7 @@ describe('GET /v1/metrics/daily with Postgres', () => {
       cache_hits: 1,
       schema_failures: 1,
       repairs: 1,
+      retries: 2,
     });
     expect(main?.cost_usd).toBeCloseTo(0.00022, 10);
   });

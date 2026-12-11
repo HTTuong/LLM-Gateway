@@ -17,6 +17,7 @@ interface Row {
   cache_hits: number;
   schema_failures: number;
   repairs: number;
+  retries: number;
 }
 
 const round = (n: number | null) => (n === null ? null : Math.round(n));
@@ -49,7 +50,8 @@ export class MetricsRepository {
           FILTER (WHERE status = 'ok' AND ttft_ms IS NOT NULL))::float8 AS ttft_p95_ms,
         (count(*) FILTER (WHERE cache_hit))::int AS cache_hits,
         (count(*) FILTER (WHERE schema_failed))::int AS schema_failures,
-        (count(*) FILTER (WHERE repaired))::int AS repairs
+        (count(*) FILTER (WHERE repaired))::int AS repairs,
+        coalesce(sum(retry_count), 0)::int AS retries
       FROM request_logs
       WHERE api_key_id = ${apiKeyId}::uuid
         AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') - make_interval(days => ${days - 1}::int)

@@ -23,6 +23,7 @@ export interface RequestLogEntry {
   schemaFailed: boolean;
   repaired: boolean;
   llmCalls: number;
+  retryCount: number;
 }
 
 export interface RequestLogRepository {

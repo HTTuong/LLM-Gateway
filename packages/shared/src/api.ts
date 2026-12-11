@@ -29,7 +29,10 @@ export interface TriageMeta {
   cache_hit: boolean;
   schema_failed: boolean;
   repaired: boolean;
+  /** Model calls made, including failed attempts that were retried. */
   llm_calls: number;
+  /** Retries after rate limits, 5xx or connection failures. */
+  retries: number;
 }
 
 export interface TriageResponse {
@@ -77,6 +80,7 @@ export interface DailyMetric {
   cache_hits: number;
   schema_failures: number;
   repairs: number;
+  retries: number;
 }
 
 export interface DailyMetricsResponse {

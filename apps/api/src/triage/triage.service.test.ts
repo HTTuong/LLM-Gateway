@@ -22,7 +22,7 @@ function setup(
   envOverrides: Record<string, string> = {},
   promptsDir = PROMPTS,
 ) {
-  const env: Env = loadEnv({ MAX_INPUT_CHARS: '200', ...envOverrides });
+  const env: Env = loadEnv({ MAX_INPUT_CHARS: '200', LLM_RETRY_BASE_MS: '0', ...envOverrides });
   const llm = new MockLlmClient(responder);
   const log = new InMemoryRequestLog();
   const service = new TriageService(
@@ -153,6 +153,55 @@ describe('TriageService', () => {
     );
     const err = await expectAppError(service.triage('hello', ctx), 'LLM_UNAVAILABLE');
     expect(err.message).not.toContain('xyz');
+  });
+
+  it('retries a transient provider error and reports the retry', async () => {
+    const { service, llm, log } = setup((_req, i) =>
+      i === 0 ? new LlmError('server_error', 'busy', 503) : JSON.stringify(VALID_RESULT),
+    );
+    const res = await service.triage('charged twice', ctx);
+    expect(res.result).toEqual(VALID_RESULT);
+    expect(res.meta).toMatchObject({ retries: 1, llm_calls: 2 });
+    expect(llm.calls).toHaveLength(2);
+    expect(log.entries[0]).toMatchObject({ status: 'ok', retryCount: 1, llmCalls: 2 });
+  });
+
+  it('gives up after LLM_MAX_RETRIES and logs every attempt', async () => {
+    const { service, llm, log } = setup(() => new LlmError('unavailable', 'refused'), {
+      LLM_MAX_RETRIES: '1',
+    });
+    await expectAppError(service.triage('hello', ctx), 'LLM_UNAVAILABLE');
+    expect(llm.calls).toHaveLength(2);
+    expect(log.entries[0]).toMatchObject({ retryCount: 1, llmCalls: 2 });
+  });
+
+  it('does not retry a timeout', async () => {
+    const { service, llm } = setup(() => new LlmError('timeout', 'slow'));
+    await expectAppError(service.triage('hello', ctx), 'LLM_TIMEOUT');
+    expect(llm.calls).toHaveLength(1);
+  });
+
+  it('does not retry once tokens were streamed to the caller', async () => {
+    const llm = new MockLlmClient();
+    llm.complete = (req) => {
+      llm.calls.push(req);
+      req.onToken?.('{"cat');
+      return Promise.reject(new LlmError('server_error', 'stream broke'));
+    };
+    const env = loadEnv({ LLM_RETRY_BASE_MS: '0' });
+    const service = new TriageService(
+      env,
+      llm,
+      new PromptStore(PROMPTS),
+      PRICES,
+      new InMemoryRequestLog(),
+      pino({ level: 'silent' }),
+    );
+    await expectAppError(
+      service.triage('hello', { ...ctx, onToken: () => undefined }),
+      'LLM_UNAVAILABLE',
+    );
+    expect(llm.calls).toHaveLength(1);
   });
 
   it('still answers when writing the request log fails', async () => {

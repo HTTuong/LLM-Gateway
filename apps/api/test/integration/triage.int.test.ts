@@ -59,7 +59,7 @@ describe('POST /v1/triage with Postgres', () => {
       apiKeyId: keyId,
       endpoint: '/v1/triage',
       provider: 'mock',
-      promptVersion: 'triage.v1',
+      promptVersion: 'triage.v3',
       status: 'ok',
       inputText: 'My password reset link does not work',
       inputTokens: res.body.meta.input_tokens,

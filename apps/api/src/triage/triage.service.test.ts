@@ -64,7 +64,7 @@ describe('TriageService', () => {
     expect(res.meta).toMatchObject({
       request_id: ctx.requestId,
       provider: 'mock',
-      prompt_version: 'triage.v1',
+      prompt_version: 'triage.v3',
       cache_hit: false,
       schema_failed: false,
       repaired: false,
@@ -439,9 +439,16 @@ describe('TriageService', () => {
   });
 
   it('sends no JSON schema for a text-mode prompt', async () => {
-    const { service, llm } = setup(ok);
+    const { service, llm } = setup(ok, { TRIAGE_PROMPT_VERSION: 'triage.v1' });
     await service.triage('charged twice', ctx);
     expect(llm.calls[0]?.jsonSchema).toBeUndefined();
+  });
+
+  it('uses triage.v3, which constrains output to the schema, by default', async () => {
+    const { service, llm } = setup(ok);
+    const res = await service.triage('charged twice', ctx);
+    expect(res.meta.prompt_version).toBe('triage.v3');
+    expect(llm.calls[0]?.jsonSchema).toBeDefined();
   });
 
   it('sends the triage JSON schema for a json_schema-mode prompt', async () => {

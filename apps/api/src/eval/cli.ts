@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadEnv } from '../config/env.js';
 import { PriceBook } from '../pricing/pricing.js';
@@ -11,6 +11,8 @@ import { runEval } from './run.js';
 import { score } from './score.js';
 
 const ROOT = resolve(process.cwd(), '../..');
+/** npm runs this in apps/api; paths given on the command line are relative to where npm was started. */
+const fromUser = (path: string) => resolve(process.env['INIT_CWD'] ?? process.cwd(), path);
 const USAGE = `Usage:
   npm run eval -- run [--provider mock|ollama] [--model NAME] [--prompt VERSION]
                       [--dataset FILE] [--limit N] [--label TEXT] [--out DIR]
@@ -51,7 +53,9 @@ async function run(args: string[]): Promise<number> {
     CACHE_TTL_SECONDS: '0',
     LOG_LEVEL: 'silent',
   });
-  const all = loadDataset(values.dataset);
+  const datasetPath = fromUser(values.dataset);
+  const outDir = fromUser(values.out);
+  const all = loadDataset(datasetPath);
   const items = values.limit ? all.slice(0, Number(values.limit)) : all;
   const prompt = new PromptStore(env.PROMPTS_DIR).get(env.TRIAGE_PROMPT_VERSION);
   const label = values.label ?? `${env.LLM_MODEL} ${env.TRIAGE_PROMPT_VERSION}`;
@@ -85,7 +89,7 @@ async function run(args: string[]): Promise<number> {
       model: env.LLM_MODEL,
       promptVersion: prompt.version,
       promptOutput: prompt.output,
-      dataset: relative(ROOT, resolve(values.dataset)),
+      dataset: relative(ROOT, datasetPath),
       gitCommit: gitCommit(),
       costBasis: PriceBook.fromFile(env.PRICE_CONFIG_PATH).priceFor(env.LLM_MODEL).basis,
     },
@@ -99,11 +103,14 @@ async function run(args: string[]): Promise<number> {
   );
 
   if (!values['no-save']) {
-    mkdirSync(values.out, { recursive: true });
+    mkdirSync(outDir, { recursive: true });
     const stamp = startedAt.slice(0, 16).replace(/[-:T]/g, '');
     const base = join(
-      values.out,
-      `${stamp}-${env.LLM_MODEL}-${prompt.version}`.replace(/[^\w.-]+/g, '_'),
+      outDir,
+      `${stamp}-${env.LLM_MODEL}-${prompt.version}-${basename(datasetPath, '.jsonl')}`.replace(
+        /[^\w.-]+/g,
+        '_',
+      ),
     );
     writeFileSync(`${base}.json`, `${JSON.stringify(file, null, 2)}\n`);
     writeFileSync(`${base}.md`, renderRun(file, all));
@@ -123,11 +130,12 @@ function summary(args: string[]): number {
     args,
     options: { out: { type: 'string', default: join(ROOT, 'eval/results') } },
   });
-  const runs = readdirSync(values.out)
+  const outDir = fromUser(values.out);
+  const runs = readdirSync(outDir)
     .filter((f) => f.endsWith('.json'))
-    .map((f) => JSON.parse(readFileSync(join(values.out, f), 'utf8')) as RunFile);
-  writeFileSync(join(values.out, 'README.md'), renderSummary(runs));
-  print(`Wrote ${relative(ROOT, join(values.out, 'README.md'))} from ${runs.length} runs`);
+    .map((f) => JSON.parse(readFileSync(join(outDir, f), 'utf8')) as RunFile);
+  writeFileSync(join(outDir, 'README.md'), renderSummary(runs));
+  print(`Wrote ${relative(ROOT, join(outDir, 'README.md'))} from ${runs.length} runs`);
   return 0;
 }
 

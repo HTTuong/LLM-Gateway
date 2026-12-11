@@ -20,7 +20,8 @@
     "check:secrets": "node scripts/secret-scan.mjs --all",
     "check:style": "node scripts/style-check.mjs",
     "prepare": "simple-git-hooks || true",
-    "test:integration": "npm run build:shared && npm run test:integration -w @llm-gateway/api"
+    "test:integration": "npm run build:shared && npm run test:integration -w @llm-gateway/api",
+    "eval": "npm run build:shared --silent && npm run build -w @llm-gateway/api --silent && npm run eval -w @llm-gateway/api --silent --"
   },
   "simple-git-hooks": {
     "pre-commit": "node scripts/secret-scan.mjs --staged && node scripts/style-check.mjs"

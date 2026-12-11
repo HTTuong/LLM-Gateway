@@ -33,6 +33,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Eval smoke test (keyword baseline, no model)
+        run: npm run eval -- run --provider mock --model mock-triage-1 --no-save --min-category-accuracy 0.7
 
   integration:
     runs-on: ubuntu-latest

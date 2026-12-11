@@ -37,7 +37,9 @@ import { TriageService } from './triage/triage.service.js';
       inject: [ENV],
       useFactory: (env: Env) => {
         const book = PriceBook.fromFile(env.PRICE_CONFIG_PATH);
-        book.priceFor(env.LLM_MODEL); // fail fast on an unpriced model
+        // Fail fast on an unpriced model.
+        book.priceFor(env.LLM_MODEL);
+        if (env.LLM_FALLBACK_MODEL) book.priceFor(env.LLM_FALLBACK_MODEL);
         return book;
       },
     },

@@ -204,6 +204,76 @@ describe('TriageService', () => {
     expect(llm.calls).toHaveLength(1);
   });
 
+  describe('fallback model', () => {
+    const primaryDown: MockResponder = (req) =>
+      req.model === 'mock-triage-1'
+        ? new LlmError('unavailable', 'refused')
+        : JSON.stringify(VALID_RESULT);
+
+    it('answers with the fallback model after the primary fails its retries', async () => {
+      const { service, llm, log } = setup(primaryDown, { LLM_FALLBACK_MODEL: 'qwen2.5:1.5b' });
+      const res = await service.triage('charged twice', ctx);
+      expect(res.result).toEqual(VALID_RESULT);
+      expect(res.meta).toMatchObject({
+        model: 'qwen2.5:1.5b',
+        fallback_used: true,
+        retries: 2,
+        llm_calls: 4,
+      });
+      expect(llm.calls.map((c) => c.model)).toEqual([
+        'mock-triage-1',
+        'mock-triage-1',
+        'mock-triage-1',
+        'qwen2.5:1.5b',
+      ]);
+      expect(log.entries[0]).toMatchObject({
+        status: 'ok',
+        model: 'qwen2.5:1.5b',
+        fallbackUsed: true,
+      });
+    });
+
+    it('keeps using the fallback model for the repair call', async () => {
+      const { service, llm } = setup(
+        (req, i) =>
+          req.model === 'mock-triage-1'
+            ? new LlmError('server_error', 'down', 500)
+            : i === 3
+              ? 'not json'
+              : JSON.stringify(VALID_RESULT),
+        { LLM_FALLBACK_MODEL: 'qwen2.5:1.5b' },
+      );
+      const res = await service.triage('charged twice', ctx);
+      expect(res.meta).toMatchObject({ repaired: true, fallback_used: true });
+      expect(llm.calls.at(-1)?.model).toBe('qwen2.5:1.5b');
+    });
+
+    it('fails with the fallback error when the fallback fails too', async () => {
+      const { service, log } = setup(() => new LlmError('timeout', 'slow'), {
+        LLM_FALLBACK_MODEL: 'qwen2.5:1.5b',
+      });
+      await expectAppError(service.triage('hello', ctx), 'LLM_TIMEOUT');
+      expect(log.entries[0]).toMatchObject({
+        status: 'error',
+        model: 'qwen2.5:1.5b',
+        fallbackUsed: true,
+        llmCalls: 2,
+      });
+    });
+
+    it('is not used without LLM_FALLBACK_MODEL', async () => {
+      const { service, llm } = setup(primaryDown);
+      await expectAppError(service.triage('hello', ctx), 'LLM_UNAVAILABLE');
+      expect(llm.calls.every((c) => c.model === 'mock-triage-1')).toBe(true);
+    });
+
+    it('is not used for an invalid reply, which the repair call handles', async () => {
+      const { service, llm } = setup(() => 'not json', { LLM_FALLBACK_MODEL: 'qwen2.5:1.5b' });
+      await expectAppError(service.triage('hello', ctx), 'SCHEMA_VALIDATION_FAILED');
+      expect(llm.calls.every((c) => c.model === 'mock-triage-1')).toBe(true);
+    });
+  });
+
   it('still answers when writing the request log fails', async () => {
     const { service, log } = setup(ok);
     log.failNext = true;

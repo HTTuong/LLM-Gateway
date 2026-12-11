@@ -33,6 +33,8 @@ export interface TriageMeta {
   llm_calls: number;
   /** Retries after rate limits, 5xx or connection failures. */
   retries: number;
+  /** True when LLM_FALLBACK_MODEL answered because the primary model failed. */
+  fallback_used: boolean;
 }
 
 export interface TriageResponse {
@@ -81,6 +83,8 @@ export interface DailyMetric {
   schema_failures: number;
   repairs: number;
   retries: number;
+  /** Requests answered by the fallback model. Their rows carry the fallback model's name. */
+  fallbacks: number;
 }
 
 export interface DailyMetricsResponse {

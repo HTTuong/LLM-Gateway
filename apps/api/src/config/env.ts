@@ -21,6 +21,8 @@ export const EnvSchema = z.object({
   LLM_RETRY_BASE_MS: z.coerce.number().int().min(0).default(250),
   LLM_RETRY_MAX_MS: z.coerce.number().int().min(0).default(2000),
   LLM_MODEL: z.string().min(1).default('mock-triage-1'),
+  /** Optional second model on the same provider, used when LLM_MODEL fails after retries. */
+  LLM_FALLBACK_MODEL: z.string().min(1).optional(),
   TRIAGE_PROMPT_VERSION: z.string().default('triage.v1'),
   REDACT_INPUT: bool.default(false),
   MAX_INPUT_CHARS: z.coerce.number().int().positive().default(4000),

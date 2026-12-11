@@ -62,7 +62,7 @@ describe('GET /v1/metrics/daily with Postgres', () => {
         row({ cacheHit: true, latencyMs: 1, inputTokens: 0, outputTokens: 0, costUsd: 0 }),
         row({ schemaFailed: true, repaired: true, latencyMs: 550, ttftMs: 55, retryCount: 2 }),
         // Another model on the same day, and another key that must not be visible.
-        row({ model: 'qwen2.5:1.5b', latencyMs: 300 }),
+        row({ model: 'qwen2.5:1.5b', latencyMs: 300, fallbackUsed: true }),
         row({ apiKeyId: otherKeyId, latencyMs: 99999 }),
         // Outside the window.
         row({ latencyMs: 77777, createdAt: new Date(Date.now() - 40 * 86_400_000) }),
@@ -105,7 +105,9 @@ describe('GET /v1/metrics/daily with Postgres', () => {
       schema_failures: 1,
       repairs: 1,
       retries: 2,
+      fallbacks: 0,
     });
+    expect(rows.find((r) => r.model === 'qwen2.5:1.5b')).toMatchObject({ fallbacks: 1 });
     expect(main?.cost_usd).toBeCloseTo(0.00022, 10);
   });
 });

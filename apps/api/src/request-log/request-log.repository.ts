@@ -24,6 +24,7 @@ export interface RequestLogEntry {
   repaired: boolean;
   llmCalls: number;
   retryCount: number;
+  fallbackUsed: boolean;
 }
 
 export interface RequestLogRepository {

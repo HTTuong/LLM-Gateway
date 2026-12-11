@@ -45,6 +45,9 @@ export function escapeTicket(text: string): string {
 }
 
 interface CallStats {
+  /** The model currently answering: LLM_MODEL, or LLM_FALLBACK_MODEL after a switch. */
+  model: string;
+  fallbackUsed: boolean;
   llmCalls: number;
   inputTokens: number;
   outputTokens: number;
@@ -86,8 +89,9 @@ export class TriageService {
     }
 
     const promptVersion = this.env.TRIAGE_PROMPT_VERSION;
-    const model = this.env.LLM_MODEL;
     const stats: CallStats = {
+      model: this.env.LLM_MODEL,
+      fallbackUsed: false,
       llmCalls: 0,
       inputTokens: 0,
       outputTokens: 0,
@@ -102,7 +106,6 @@ export class TriageService {
       apiKeyId: ctx.apiKeyId,
       endpoint: ctx.endpoint ?? '/v1/triage',
       provider: this.llm.provider,
-      model,
       promptVersion,
       inputHash: sha256(ticket),
       inputText: this.env.REDACT_INPUT ? null : ticket,
@@ -110,7 +113,7 @@ export class TriageService {
     };
 
     try {
-      const result = await this.runWithRepair(ticket, promptVersion, model, stats, ctx);
+      const result = await this.runWithRepair(ticket, promptVersion, stats, ctx);
       const latencyMs = Math.round(performance.now() - started);
       await this.record({ ...base, ...stats, status: 'ok', errorCode: null, latencyMs });
       return {
@@ -118,19 +121,20 @@ export class TriageService {
         meta: {
           request_id: ctx.requestId,
           provider: this.llm.provider,
-          model,
+          model: stats.model,
           prompt_version: promptVersion,
           input_tokens: stats.inputTokens,
           output_tokens: stats.outputTokens,
           latency_ms: latencyMs,
           ttft_ms: stats.ttftMs,
           cost_usd: stats.costUsd,
-          cost_basis: this.prices.priceFor(model).basis,
+          cost_basis: this.prices.priceFor(stats.model).basis,
           cache_hit: false,
           schema_failed: stats.schemaFailed,
           repaired: stats.repaired,
           llm_calls: stats.llmCalls,
           retries: stats.retryCount,
+          fallback_used: stats.fallbackUsed,
         },
       };
     } catch (e) {
@@ -145,7 +149,6 @@ export class TriageService {
   private async runWithRepair(
     ticket: string,
     promptVersion: string,
-    model: string,
     stats: CallStats,
     ctx: TriageContext,
   ): Promise<TriageResult> {
@@ -155,14 +158,13 @@ export class TriageService {
       { role: 'user', content: renderTemplate(prompt.user, { ticket: escapeTicket(ticket) }) },
     ];
 
-    const first = await this.call(model, prompt.system, messages, stats, jsonSchema, ctx);
+    const first = await this.call(prompt.system, messages, stats, jsonSchema, ctx);
     const parsed = parseTriageOutput(first.text);
     if (parsed.ok) return parsed.value;
 
     stats.schemaFailed = true;
     const repair = this.prompts.get(REPAIR_PROMPT);
     const second = await this.call(
-      model,
       prompt.system,
       [
         ...messages,
@@ -184,16 +186,52 @@ export class TriageService {
     return repaired.value;
   }
 
+  /**
+   * A model call with retries. If it still fails and LLM_FALLBACK_MODEL is set, the
+   * fallback model answers this call and every later call of the request.
+   */
   private async call(
-    model: string,
     system: string,
     messages: LlmMessage[],
     stats: CallStats,
     jsonSchema: Record<string, unknown> | undefined,
     ctx: TriageContext,
   ): Promise<LlmResponse> {
-    // Once text has reached a streaming caller, a retry would send it a second reply.
-    let streamed = false;
+    // Once text has reached a streaming caller, a second attempt would send it a second reply.
+    const streamed = { value: false };
+    try {
+      return await this.callWithRetry(system, messages, stats, jsonSchema, ctx, streamed);
+    } catch (e) {
+      const fallback = this.env.LLM_FALLBACK_MODEL;
+      if (
+        !(e instanceof LlmError) ||
+        !fallback ||
+        fallback === stats.model ||
+        stats.fallbackUsed ||
+        streamed.value ||
+        ctx.signal?.aborted
+      ) {
+        throw e;
+      }
+      this.logger.warn(
+        { request_id: ctx.requestId, kind: e.kind, from: stats.model, to: fallback },
+        'switching to fallback model',
+      );
+      stats.model = fallback;
+      stats.fallbackUsed = true;
+      return await this.callWithRetry(system, messages, stats, jsonSchema, ctx, streamed);
+    }
+  }
+
+  private async callWithRetry(
+    system: string,
+    messages: LlmMessage[],
+    stats: CallStats,
+    jsonSchema: Record<string, unknown> | undefined,
+    ctx: TriageContext,
+    streamed: { value: boolean },
+  ): Promise<LlmResponse> {
+    const model = stats.model;
     const onToken = ctx.onToken;
     const response = await withRetry(
       () => {
@@ -207,7 +245,7 @@ export class TriageService {
           ...(onToken
             ? {
                 onToken: (delta: string) => {
-                  streamed = true;
+                  streamed.value = true;
                   onToken(delta);
                 },
               }
@@ -218,7 +256,7 @@ export class TriageService {
       this.retryPolicy,
       {
         ...(ctx.signal ? { signal: ctx.signal } : {}),
-        canRetry: () => !streamed,
+        canRetry: () => !streamed.value,
         onRetry: (err, retry, delayMs) => {
           stats.retryCount += 1;
           this.logger.warn(
@@ -253,6 +291,7 @@ export class TriageService {
         ttft_ms: entry.ttftMs,
         llm_calls: entry.llmCalls,
         retries: entry.retryCount,
+        fallback_used: entry.fallbackUsed,
         schema_failed: entry.schemaFailed,
         repaired: entry.repaired,
       },

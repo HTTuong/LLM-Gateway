@@ -18,6 +18,7 @@ interface Row {
   schema_failures: number;
   repairs: number;
   retries: number;
+  fallbacks: number;
 }
 
 const round = (n: number | null) => (n === null ? null : Math.round(n));
@@ -51,7 +52,8 @@ export class MetricsRepository {
         (count(*) FILTER (WHERE cache_hit))::int AS cache_hits,
         (count(*) FILTER (WHERE schema_failed))::int AS schema_failures,
         (count(*) FILTER (WHERE repaired))::int AS repairs,
-        coalesce(sum(retry_count), 0)::int AS retries
+        coalesce(sum(retry_count), 0)::int AS retries,
+        (count(*) FILTER (WHERE fallback_used))::int AS fallbacks
       FROM request_logs
       WHERE api_key_id = ${apiKeyId}::uuid
         AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') - make_interval(days => ${days - 1}::int)

@@ -11,7 +11,8 @@
     "start:prod": "prisma migrate deploy && node dist/main.js",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch --env-file-if-exists=../../.env dist/main.js",
     "test": "prisma generate && vitest run",
-    "test:integration": "prisma generate && prisma migrate deploy && vitest run -c vitest.integration.config.ts"
+    "test:integration": "prisma generate && prisma migrate deploy && vitest run -c vitest.integration.config.ts",
+    "eval": "node dist/eval/cli.js"
   },
   "dependencies": {
     "@llm-gateway/shared": "^0.1.0",

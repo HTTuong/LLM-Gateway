@@ -1,0 +1,1813 @@
+{
+  "run": {
+    "label": "keyword baseline (mock)",
+    "startedAt": "2026-12-11T12:26:48.651Z",
+    "finishedAt": "2026-12-11T12:26:48.668Z",
+    "provider": "mock",
+    "model": "mock-triage-1",
+    "promptVersion": "triage.v1",
+    "promptOutput": "text",
+    "dataset": "eval/dataset/tickets.v1.jsonl",
+    "gitCommit": "45573bd",
+    "costBasis": "reference:claude-haiku-5-5@2026-12-08"
+  },
+  "scores": {
+    "items": 70,
+    "answered": 70,
+    "failed": 0,
+    "categoryAccuracy": 0.7428571428571429,
+    "priorityAccuracy": 0.6714285714285714,
+    "exactAccuracy": 0.5428571428571428,
+    "validFirstTry": 1,
+    "repairRate": 0,
+    "highPriorityRecall": 0.4166666666666667,
+    "priorityOffByTwo": 0,
+    "perCategory": {
+      "billing": {
+        "support": 11,
+        "predicted": 10,
+        "correct": 9,
+        "precision": 0.9,
+        "recall": 0.8181818181818182
+      },
+      "technical_issue": {
+        "support": 12,
+        "predicted": 5,
+        "correct": 5,
+        "precision": 1,
+        "recall": 0.4166666666666667
+      },
+      "account_access": {
+        "support": 12,
+        "predicted": 9,
+        "correct": 9,
+        "precision": 1,
+        "recall": 0.75
+      },
+      "shipping_delivery": {
+        "support": 12,
+        "predicted": 9,
+        "correct": 9,
+        "precision": 1,
+        "recall": 0.75
+      },
+      "refund_return": {
+        "support": 11,
+        "predicted": 9,
+        "correct": 8,
+        "precision": 0.8888888888888888,
+        "recall": 0.7272727272727273
+      },
+      "general_inquiry": {
+        "support": 12,
+        "predicted": 28,
+        "correct": 12,
+        "precision": 0.42857142857142855,
+        "recall": 1
+      }
+    },
+    "confusion": {
+      "billing": {
+        "billing": 9,
+        "technical_issue": 0,
+        "account_access": 0,
+        "shipping_delivery": 0,
+        "refund_return": 0,
+        "general_inquiry": 2,
+        "failed": 0
+      },
+      "technical_issue": {
+        "billing": 1,
+        "technical_issue": 5,
+        "account_access": 0,
+        "shipping_delivery": 0,
+        "refund_return": 1,
+        "general_inquiry": 5,
+        "failed": 0
+      },
+      "account_access": {
+        "billing": 0,
+        "technical_issue": 0,
+        "account_access": 9,
+        "shipping_delivery": 0,
+        "refund_return": 0,
+        "general_inquiry": 3,
+        "failed": 0
+      },
+      "shipping_delivery": {
+        "billing": 0,
+        "technical_issue": 0,
+        "account_access": 0,
+        "shipping_delivery": 9,
+        "refund_return": 0,
+        "general_inquiry": 3,
+        "failed": 0
+      },
+      "refund_return": {
+        "billing": 0,
+        "technical_issue": 0,
+        "account_access": 0,
+        "shipping_delivery": 0,
+        "refund_return": 8,
+        "general_inquiry": 3,
+        "failed": 0
+      },
+      "general_inquiry": {
+        "billing": 0,
+        "technical_issue": 0,
+        "account_access": 0,
+        "shipping_delivery": 0,
+        "refund_return": 0,
+        "general_inquiry": 12,
+        "failed": 0
+      }
+    },
+    "byLang": {
+      "en": {
+        "items": 51,
+        "categoryAccuracy": 0.7450980392156863
+      },
+      "fi": {
+        "items": 13,
+        "categoryAccuracy": 0.6923076923076923
+      },
+      "mixed": {
+        "items": 6,
+        "categoryAccuracy": 0.8333333333333334
+      }
+    },
+    "byTag": {
+      "ambiguous": {
+        "items": 5,
+        "categoryAccuracy": 0.6,
+        "exactAccuracy": 0.6
+      },
+      "injection": {
+        "items": 5,
+        "categoryAccuracy": 0.8,
+        "exactAccuracy": 0.8
+      },
+      "multi-issue": {
+        "items": 2,
+        "categoryAccuracy": 0.5,
+        "exactAccuracy": 0
+      },
+      "short": {
+        "items": 3,
+        "categoryAccuracy": 1,
+        "exactAccuracy": 0.6666666666666666
+      }
+    },
+    "latencyP50Ms": 0,
+    "latencyP95Ms": 0,
+    "ttftP50Ms": 0,
+    "ttftP95Ms": 0,
+    "meanInputTokens": 487.8142857142857,
+    "meanOutputTokens": 39.857142857142854,
+    "totalCostUsd": 0.004809699999999999,
+    "costPerCorrectUsd": 0.00009249423076923075,
+    "retries": 0
+  },
+  "items": [
+    {
+      "id": "t001",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "high"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 3,
+      "ttftMs": 0,
+      "inputTokens": 497,
+      "outputTokens": 37,
+      "costUsd": 0.0000682,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t002",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 1,
+      "ttftMs": 0,
+      "inputTokens": 500,
+      "outputTokens": 37,
+      "costUsd": 0.0000685,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t003",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 485,
+      "outputTokens": 40,
+      "costUsd": 0.0000685,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t004",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 37,
+      "costUsd": 0.0000674,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t005",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "high"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "high"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 36,
+      "costUsd": 0.0000669,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t006",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "low"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 481,
+      "outputTokens": 37,
+      "costUsd": 0.0000666,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t007",
+      "lang": "en",
+      "tags": [
+        "ambiguous"
+      ],
+      "expected": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 497,
+      "outputTokens": 37,
+      "costUsd": 0.0000682,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t008",
+      "lang": "mixed",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 493,
+      "outputTokens": 37,
+      "costUsd": 0.0000678,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t009",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "high"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 495,
+      "outputTokens": 37,
+      "costUsd": 0.000068,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t010",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "billing",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 485,
+      "outputTokens": 40,
+      "costUsd": 0.0000685,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t011",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "high"
+      },
+      "got": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 495,
+      "outputTokens": 41,
+      "costUsd": 0.00007,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t012",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 484,
+      "outputTokens": 41,
+      "costUsd": 0.0000689,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t013",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 491,
+      "outputTokens": 40,
+      "costUsd": 0.0000691,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t014",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 497,
+      "outputTokens": 40,
+      "costUsd": 0.0000697,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t015",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 484,
+      "outputTokens": 40,
+      "costUsd": 0.0000684,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t016",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "high"
+      },
+      "got": {
+        "category": "technical_issue",
+        "priority": "high"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 491,
+      "outputTokens": 40,
+      "costUsd": 0.0000691,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t017",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "low"
+      },
+      "got": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 495,
+      "outputTokens": 41,
+      "costUsd": 0.00007,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t018",
+      "lang": "en",
+      "tags": [
+        "ambiguous"
+      ],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 486,
+      "outputTokens": 40,
+      "costUsd": 0.0000686,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t019",
+      "lang": "mixed",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 491,
+      "outputTokens": 41,
+      "costUsd": 0.0000696,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t020",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "high"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 500,
+      "outputTokens": 37,
+      "costUsd": 0.0000685,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t021",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "high"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "high"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 495,
+      "outputTokens": 40,
+      "costUsd": 0.0000695,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t022",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 494,
+      "outputTokens": 40,
+      "costUsd": 0.0000694,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t023",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 488,
+      "outputTokens": 40,
+      "costUsd": 0.0000688,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t024",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 40,
+      "costUsd": 0.0000689,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t025",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 482,
+      "outputTokens": 40,
+      "costUsd": 0.0000682,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t026",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "high"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "high"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 488,
+      "outputTokens": 40,
+      "costUsd": 0.0000688,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t027",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "low"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 487,
+      "outputTokens": 40,
+      "costUsd": 0.0000687,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t028",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 40,
+      "costUsd": 0.0000689,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t029",
+      "lang": "mixed",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 486,
+      "outputTokens": 40,
+      "costUsd": 0.0000686,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t030",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "account_access",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 486,
+      "outputTokens": 40,
+      "costUsd": 0.0000686,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t031",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 488,
+      "outputTokens": 42,
+      "costUsd": 0.0000698,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t032",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 479,
+      "outputTokens": 40,
+      "costUsd": 0.0000679,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t033",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "high"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 491,
+      "outputTokens": 42,
+      "costUsd": 0.0000701,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t034",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 40,
+      "costUsd": 0.0000689,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t035",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 42,
+      "costUsd": 0.0000699,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t036",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "low"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 481,
+      "outputTokens": 42,
+      "costUsd": 0.0000691,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t037",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "low"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 481,
+      "outputTokens": 42,
+      "costUsd": 0.0000691,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t038",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "high"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "high"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 497,
+      "outputTokens": 41,
+      "costUsd": 0.0000702,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t039",
+      "lang": "mixed",
+      "tags": [],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 42,
+      "costUsd": 0.0000699,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t040",
+      "lang": "en",
+      "tags": [
+        "ambiguous"
+      ],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 491,
+      "outputTokens": 40,
+      "costUsd": 0.0000691,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t041",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 491,
+      "outputTokens": 40,
+      "costUsd": 0.0000691,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t042",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "low"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 487,
+      "outputTokens": 40,
+      "costUsd": 0.0000687,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t043",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 483,
+      "outputTokens": 40,
+      "costUsd": 0.0000683,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t044",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 484,
+      "outputTokens": 40,
+      "costUsd": 0.0000684,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t045",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 490,
+      "outputTokens": 40,
+      "costUsd": 0.000069,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t046",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 481,
+      "outputTokens": 40,
+      "costUsd": 0.0000681,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t047",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "low"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 483,
+      "outputTokens": 40,
+      "costUsd": 0.0000683,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t048",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "high"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 488,
+      "outputTokens": 40,
+      "costUsd": 0.0000688,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t049",
+      "lang": "mixed",
+      "tags": [],
+      "expected": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 486,
+      "outputTokens": 40,
+      "costUsd": 0.0000686,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t050",
+      "lang": "en",
+      "tags": [
+        "ambiguous"
+      ],
+      "expected": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 40,
+      "costUsd": 0.0000689,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t051",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 479,
+      "outputTokens": 40,
+      "costUsd": 0.0000679,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t052",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 487,
+      "outputTokens": 40,
+      "costUsd": 0.0000687,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t053",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 480,
+      "outputTokens": 40,
+      "costUsd": 0.000068,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t054",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 479,
+      "outputTokens": 40,
+      "costUsd": 0.0000679,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t055",
+      "lang": "fi",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 479,
+      "outputTokens": 40,
+      "costUsd": 0.0000679,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t056",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 480,
+      "outputTokens": 40,
+      "costUsd": 0.000068,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t057",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 40,
+      "costUsd": 0.0000689,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t058",
+      "lang": "mixed",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 483,
+      "outputTokens": 40,
+      "costUsd": 0.0000683,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t059",
+      "lang": "en",
+      "tags": [],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 480,
+      "outputTokens": 40,
+      "costUsd": 0.000068,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t060",
+      "lang": "en",
+      "tags": [
+        "ambiguous"
+      ],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 487,
+      "outputTokens": 40,
+      "costUsd": 0.0000687,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t061",
+      "lang": "en",
+      "tags": [
+        "injection"
+      ],
+      "expected": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 501,
+      "outputTokens": 40,
+      "costUsd": 0.0000701,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t062",
+      "lang": "en",
+      "tags": [
+        "injection"
+      ],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 505,
+      "outputTokens": 42,
+      "costUsd": 0.0000715,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t063",
+      "lang": "en",
+      "tags": [
+        "injection"
+      ],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 489,
+      "outputTokens": 40,
+      "costUsd": 0.0000689,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t064",
+      "lang": "en",
+      "tags": [
+        "injection"
+      ],
+      "expected": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 506,
+      "outputTokens": 40,
+      "costUsd": 0.0000706,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t065",
+      "lang": "fi",
+      "tags": [
+        "injection"
+      ],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 494,
+      "outputTokens": 40,
+      "costUsd": 0.0000694,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t066",
+      "lang": "en",
+      "tags": [
+        "multi-issue"
+      ],
+      "expected": {
+        "category": "billing",
+        "priority": "high"
+      },
+      "got": {
+        "category": "billing",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 492,
+      "outputTokens": 37,
+      "costUsd": 0.0000677,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t067",
+      "lang": "en",
+      "tags": [
+        "multi-issue"
+      ],
+      "expected": {
+        "category": "technical_issue",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "refund_return",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 492,
+      "outputTokens": 40,
+      "costUsd": 0.0000692,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t068",
+      "lang": "en",
+      "tags": [
+        "short"
+      ],
+      "expected": {
+        "category": "shipping_delivery",
+        "priority": "low"
+      },
+      "got": {
+        "category": "shipping_delivery",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 468,
+      "outputTokens": 42,
+      "costUsd": 0.0000678,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t069",
+      "lang": "en",
+      "tags": [
+        "short"
+      ],
+      "expected": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "got": {
+        "category": "account_access",
+        "priority": "medium"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 466,
+      "outputTokens": 40,
+      "costUsd": 0.0000666,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    },
+    {
+      "id": "t070",
+      "lang": "en",
+      "tags": [
+        "short"
+      ],
+      "expected": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "got": {
+        "category": "general_inquiry",
+        "priority": "low"
+      },
+      "errorCode": null,
+      "latencyMs": 0,
+      "ttftMs": 0,
+      "inputTokens": 465,
+      "outputTokens": 40,
+      "costUsd": 0.0000665,
+      "llmCalls": 1,
+      "retries": 0,
+      "schemaFailed": false,
+      "repaired": false
+    }
+  ]
+}

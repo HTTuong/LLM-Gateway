@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { pino } from 'pino';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryRequestLog, VALID_RESULT } from '../../test/support/fakes.js';
+import { ResponseCache } from '../cache/response-cache.js';
 import { AppError } from '../common/errors.js';
 import { sha256 } from '../common/hash.js';
 import { type Env, loadEnv } from '../config/env.js';
@@ -32,6 +33,7 @@ function setup(
     PRICES,
     log,
     pino({ level: 'silent' }),
+    new ResponseCache(env.CACHE_TTL_SECONDS * 1000, env.CACHE_MAX_ENTRIES),
   );
   return { service, llm, log };
 }
@@ -196,6 +198,7 @@ describe('TriageService', () => {
       PRICES,
       new InMemoryRequestLog(),
       pino({ level: 'silent' }),
+      new ResponseCache(0, 0),
     );
     await expectAppError(
       service.triage('hello', { ...ctx, onToken: () => undefined }),
@@ -271,6 +274,72 @@ describe('TriageService', () => {
       const { service, llm } = setup(() => 'not json', { LLM_FALLBACK_MODEL: 'qwen2.5:1.5b' });
       await expectAppError(service.triage('hello', ctx), 'SCHEMA_VALIDATION_FAILED');
       expect(llm.calls.every((c) => c.model === 'mock-triage-1')).toBe(true);
+    });
+  });
+
+  describe('response cache', () => {
+    const on = { CACHE_TTL_SECONDS: '60' };
+
+    it('serves a repeated ticket from the cache without a model call', async () => {
+      const { service, llm, log } = setup(ok, on);
+      const first = await service.triage('I was charged twice', ctx);
+      const second = await service.triage('  I was   charged twice ', {
+        ...ctx,
+        requestId: '00000000-0000-4000-8000-000000000002',
+      });
+
+      expect(llm.calls).toHaveLength(1);
+      expect(first.meta.cache_hit).toBe(false);
+      expect(second.result).toEqual(first.result);
+      expect(second.meta).toMatchObject({
+        cache_hit: true,
+        llm_calls: 0,
+        input_tokens: 0,
+        output_tokens: 0,
+        cost_usd: 0,
+        ttft_ms: null,
+        model: 'mock-triage-1',
+      });
+      expect(log.entries[1]).toMatchObject({ cacheHit: true, costUsd: 0, llmCalls: 0 });
+    });
+
+    it('does not share entries between API keys', async () => {
+      const { service, llm } = setup(ok, on);
+      await service.triage('charged twice', ctx);
+      await service.triage('charged twice', { ...ctx, apiKeyId: 'key-2' });
+      expect(llm.calls).toHaveLength(2);
+    });
+
+    it('does not cache errors', async () => {
+      const { service, llm } = setup(
+        (_req, i) => (i === 0 ? new LlmError('timeout', 'slow') : JSON.stringify(VALID_RESULT)),
+        on,
+      );
+      await expectAppError(service.triage('hello', ctx), 'LLM_TIMEOUT');
+      await expect(service.triage('hello', ctx)).resolves.toMatchObject({
+        meta: { cache_hit: false },
+      });
+      expect(llm.calls).toHaveLength(2);
+    });
+
+    it('does not cache a fallback answer', async () => {
+      const { service, llm } = setup(
+        (req) =>
+          req.model === 'mock-triage-1'
+            ? new LlmError('bad_request', 'model not found', 404)
+            : JSON.stringify(VALID_RESULT),
+        { ...on, LLM_FALLBACK_MODEL: 'qwen2.5:1.5b' },
+      );
+      await service.triage('hello', ctx);
+      await service.triage('hello', ctx);
+      expect(llm.calls.filter((c) => c.model === 'mock-triage-1')).toHaveLength(2);
+    });
+
+    it('is off when CACHE_TTL_SECONDS is 0', async () => {
+      const { service, llm } = setup(ok, { CACHE_TTL_SECONDS: '0' });
+      await service.triage('hello', ctx);
+      await service.triage('hello', ctx);
+      expect(llm.calls).toHaveLength(2);
     });
   });
 

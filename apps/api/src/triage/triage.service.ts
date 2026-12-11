@@ -1,8 +1,14 @@
 import { performance } from 'node:perf_hooks';
 import { Inject, Injectable } from '@nestjs/common';
-import { type TriageResponse, type TriageResult, TriageResultSchema } from '@llm-gateway/shared';
+import {
+  type TriageMeta,
+  type TriageResponse,
+  type TriageResult,
+  TriageResultSchema,
+} from '@llm-gateway/shared';
 import { type Logger } from 'pino';
 import { z } from 'zod';
+import { cacheKey, ResponseCache } from '../cache/response-cache.js';
 import { ENV, type Env } from '../config/env.js';
 import { AppError } from '../common/errors.js';
 import { normalizeInput, sha256 } from '../common/hash.js';
@@ -69,6 +75,7 @@ export class TriageService {
     private readonly prices: PriceBook,
     @Inject(REQUEST_LOG_REPOSITORY) private readonly requestLog: RequestLogRepository,
     @Inject(LOGGER) private readonly logger: Logger,
+    private readonly cache: ResponseCache,
   ) {
     this.retryPolicy = {
       maxRetries: env.LLM_MAX_RETRIES,
@@ -109,40 +116,87 @@ export class TriageService {
       promptVersion,
       inputHash: sha256(ticket),
       inputText: this.env.REDACT_INPUT ? null : ticket,
-      cacheHit: false,
     };
+    const key = cacheKey({
+      apiKeyId: ctx.apiKeyId,
+      provider: this.llm.provider,
+      model: this.env.LLM_MODEL,
+      promptVersion,
+      inputHash: base.inputHash,
+    });
+
+    const cached = this.cache.get(key);
+    if (cached) {
+      const latencyMs = Math.round(performance.now() - started);
+      await this.record({
+        ...base,
+        ...stats,
+        model: cached.model,
+        cacheHit: true,
+        status: 'ok',
+        errorCode: null,
+        latencyMs,
+      });
+      return {
+        result: { ...cached.result },
+        meta: this.meta(ctx, promptVersion, { ...stats, model: cached.model }, latencyMs, true),
+      };
+    }
 
     try {
       const result = await this.runWithRepair(ticket, promptVersion, stats, ctx);
+      // A fallback answer is not cached, so the primary model gets the next request.
+      if (!stats.fallbackUsed) this.cache.set(key, { result: { ...result }, model: stats.model });
       const latencyMs = Math.round(performance.now() - started);
-      await this.record({ ...base, ...stats, status: 'ok', errorCode: null, latencyMs });
-      return {
-        result,
-        meta: {
-          request_id: ctx.requestId,
-          provider: this.llm.provider,
-          model: stats.model,
-          prompt_version: promptVersion,
-          input_tokens: stats.inputTokens,
-          output_tokens: stats.outputTokens,
-          latency_ms: latencyMs,
-          ttft_ms: stats.ttftMs,
-          cost_usd: stats.costUsd,
-          cost_basis: this.prices.priceFor(stats.model).basis,
-          cache_hit: false,
-          schema_failed: stats.schemaFailed,
-          repaired: stats.repaired,
-          llm_calls: stats.llmCalls,
-          retries: stats.retryCount,
-          fallback_used: stats.fallbackUsed,
-        },
-      };
+      await this.record({
+        ...base,
+        ...stats,
+        cacheHit: false,
+        status: 'ok',
+        errorCode: null,
+        latencyMs,
+      });
+      return { result, meta: this.meta(ctx, promptVersion, stats, latencyMs, false) };
     } catch (e) {
       const error = toAppError(e);
       const latencyMs = Math.round(performance.now() - started);
-      await this.record({ ...base, ...stats, status: 'error', errorCode: error.code, latencyMs });
+      await this.record({
+        ...base,
+        ...stats,
+        cacheHit: false,
+        status: 'error',
+        errorCode: error.code,
+        latencyMs,
+      });
       throw error;
     }
+  }
+
+  private meta(
+    ctx: TriageContext,
+    promptVersion: string,
+    stats: CallStats,
+    latencyMs: number,
+    cacheHit: boolean,
+  ): TriageMeta {
+    return {
+      request_id: ctx.requestId,
+      provider: this.llm.provider,
+      model: stats.model,
+      prompt_version: promptVersion,
+      input_tokens: stats.inputTokens,
+      output_tokens: stats.outputTokens,
+      latency_ms: latencyMs,
+      ttft_ms: stats.ttftMs,
+      cost_usd: stats.costUsd,
+      cost_basis: this.prices.priceFor(stats.model).basis,
+      cache_hit: cacheHit,
+      schema_failed: stats.schemaFailed,
+      repaired: stats.repaired,
+      llm_calls: stats.llmCalls,
+      retries: stats.retryCount,
+      fallback_used: stats.fallbackUsed,
+    };
   }
 
   /** One model call; if the reply fails validation, one repair call that includes the error. */
@@ -292,6 +346,7 @@ export class TriageService {
         llm_calls: entry.llmCalls,
         retries: entry.retryCount,
         fallback_used: entry.fallbackUsed,
+        cache_hit: entry.cacheHit,
         schema_failed: entry.schemaFailed,
         repaired: entry.repaired,
       },

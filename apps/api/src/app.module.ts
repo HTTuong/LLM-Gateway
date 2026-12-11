@@ -2,6 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common
 import { APP_FILTER } from '@nestjs/core';
 import { API_KEY_REPOSITORY, PrismaApiKeyRepository } from './auth/api-key.repository.js';
 import { ApiKeyGuard } from './auth/api-key.guard.js';
+import { ResponseCache } from './cache/response-cache.js';
 import { AllExceptionsFilter } from './common/http-exception.filter.js';
 import { createLogger, LOGGER } from './common/logger.js';
 import { requestIdMiddleware } from './common/request-id.js';
@@ -42,6 +43,12 @@ import { TriageService } from './triage/triage.service.js';
         if (env.LLM_FALLBACK_MODEL) book.priceFor(env.LLM_FALLBACK_MODEL);
         return book;
       },
+    },
+    {
+      provide: ResponseCache,
+      inject: [ENV],
+      useFactory: (env: Env) =>
+        new ResponseCache(env.CACHE_TTL_SECONDS * 1000, env.CACHE_MAX_ENTRIES),
     },
     PrismaService,
     MetricsRepository,

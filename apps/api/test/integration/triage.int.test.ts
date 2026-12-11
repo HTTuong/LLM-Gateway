@@ -93,6 +93,25 @@ describe('POST /v1/triage with Postgres', () => {
     expect(count).toBe(0);
   });
 
+  it('serves a repeated ticket from the cache and logs the hit', async () => {
+    const send = () =>
+      request(app.getHttpServer())
+        .post('/v1/triage')
+        .set('x-api-key', key)
+        .send({ ticket: 'The parcel tracking page shows nothing' });
+    const first = await send();
+    const second = await send();
+    expect(first.body.meta.cache_hit).toBe(false);
+    expect(second.body.meta.cache_hit).toBe(true);
+    expect(second.body.result).toEqual(first.body.result);
+
+    const row = await prisma.requestLog.findUniqueOrThrow({
+      where: { id: second.body.meta.request_id },
+    });
+    expect(row).toMatchObject({ cacheHit: true, llmCalls: 0, inputTokens: 0, status: 'ok' });
+    expect(Number(row.costUsd)).toBe(0);
+  });
+
   it('rejects a key that is not in the database', async () => {
     const res = await request(app.getHttpServer())
       .post('/v1/triage')

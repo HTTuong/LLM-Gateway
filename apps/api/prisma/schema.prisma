@@ -1,0 +1,60 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A caller of the gateway. Only the SHA-256 hash of the key is stored.
+model ApiKey {
+  id                String       @id @default(uuid()) @db.Uuid
+  name              String
+  keyHash           String       @unique @map("key_hash")
+  keyPrefix         String       @map("key_prefix")
+  dailyTokenLimit   Int?         @map("daily_token_limit")
+  dailyCostLimitUsd Decimal?     @map("daily_cost_limit_usd") @db.Decimal(12, 6)
+  active            Boolean      @default(true)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  requests          RequestLog[]
+
+  @@map("api_keys")
+}
+
+/// One row per gateway request, successful or not.
+model RequestLog {
+  id            String   @id @db.Uuid
+  apiKeyId      String?  @map("api_key_id") @db.Uuid
+  apiKey        ApiKey?  @relation(fields: [apiKeyId], references: [id])
+  endpoint      String
+  provider      String
+  model         String
+  promptVersion String   @map("prompt_version")
+  /// SHA-256 of the normalized input. Always stored.
+  inputHash     String   @map("input_hash")
+  /// Raw ticket text. Null when redaction is on.
+  inputText     String?  @map("input_text")
+  status        String
+  errorCode     String?  @map("error_code")
+  inputTokens   Int      @default(0) @map("input_tokens")
+  outputTokens  Int      @default(0) @map("output_tokens")
+  /// Reference cost computed from the price config, not an invoice.
+  costUsd       Decimal  @default(0) @map("cost_usd") @db.Decimal(12, 8)
+  latencyMs     Int      @map("latency_ms")
+  ttftMs        Int?     @map("ttft_ms")
+  cacheHit      Boolean  @default(false) @map("cache_hit")
+  schemaFailed  Boolean  @default(false) @map("schema_failed")
+  repaired      Boolean  @default(false)
+  llmCalls      Int      @default(0) @map("llm_calls")
+  retryCount    Int      @default(0) @map("retry_count")
+  fallbackUsed  Boolean  @default(false) @map("fallback_used")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([apiKeyId, createdAt])
+  @@index([model, createdAt])
+  @@map("request_logs")
+}

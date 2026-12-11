@@ -34,6 +34,34 @@ jobs:
       - name: Build
         run: npm run build
 
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gateway
+          POSTGRES_PASSWORD: gateway
+          POSTGRES_DB: gateway
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gateway -d gateway"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://gateway:gateway@localhost:5432/gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Integration tests (Postgres 16, mock LLM)
+        run: npm run test:integration
+
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -47,6 +75,10 @@ jobs:
           curl -fs localhost:3000/health
           curl -fs localhost:8080/ | grep -q 'LLM Gateway'
           curl -fs localhost:8080/api/health
+          curl -fs -X POST localhost:3000/v1/triage \
+            -H 'content-type: application/json' \
+            -H 'x-api-key: gw_local_dev_key_change_me' \
+            -d '{"ticket":"I was charged twice for my order"}' | tee /dev/stderr | grep -q '"category":"billing"'
       - name: Logs on failure
         if: failure()
         run: docker compose logs

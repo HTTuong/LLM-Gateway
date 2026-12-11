@@ -25,6 +25,8 @@ services:
     environment:
       PORT: 3000
       DATABASE_URL: postgresql://gateway:gateway@db:5432/gateway
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      SEED_API_KEY: ${SEED_API_KEY:-gw_local_dev_key_change_me}
     ports:
       - '3000:3000'
     extra_hosts:

@@ -15,6 +15,8 @@ import { MetricsController } from './metrics/metrics.controller.js';
 import { MetricsRepository } from './metrics/metrics.repository.js';
 import { PriceBook } from './pricing/pricing.js';
 import { PromptStore } from './prompts/prompt-loader.js';
+import { RateLimitGuard } from './rate-limit/rate-limit.guard.js';
+import { RateLimiter } from './rate-limit/rate-limiter.js';
 import {
   PrismaRequestLogRepository,
   REQUEST_LOG_REPOSITORY,
@@ -56,6 +58,12 @@ import { TriageService } from './triage/triage.service.js';
     { provide: API_KEY_REPOSITORY, useExisting: PrismaApiKeyRepository },
     { provide: REQUEST_LOG_REPOSITORY, useClass: PrismaRequestLogRepository },
     ApiKeyGuard,
+    {
+      provide: RateLimiter,
+      inject: [ENV],
+      useFactory: (env: Env) => new RateLimiter(env.RATE_LIMIT_PER_MINUTE),
+    },
+    RateLimitGuard,
     TriageService,
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],

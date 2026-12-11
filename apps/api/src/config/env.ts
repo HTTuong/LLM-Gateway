@@ -24,6 +24,8 @@ export const EnvSchema = z.object({
   /** Optional second model on the same provider, used when LLM_MODEL fails after retries. */
   LLM_FALLBACK_MODEL: z.string().min(1).optional(),
   TRIAGE_PROMPT_VERSION: z.string().default('triage.v1'),
+  /** Requests per minute per API key on the triage endpoints (token bucket). 0 disables. */
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(60),
   /** Exact-match response cache lifetime. 0 disables the cache. */
   CACHE_TTL_SECONDS: z.coerce.number().int().min(0).default(3600),
   CACHE_MAX_ENTRIES: z.coerce.number().int().min(0).default(1000),

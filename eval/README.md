@@ -41,3 +41,28 @@ Each run writes a JSON file with every item result and a Markdown report: headli
 - **Valid JSON on the first call** and **needed a repair call**: how often the schema check passed without help.
 - **Latency and TTFT p50/p95**: answered items only, interpolated like Postgres `percentile_cont`.
 - **Reference cost per correct category**: the run's reference cost divided by the number of right categories. Reference cost uses the list price in `config/models.json`; a local model costs nothing to run.
+
+## Findings (2026-12-11)
+
+Runs on an 8 GB Apple M1 with Ollama, temperature 0 and seed 42, one run per setting. Every number is in [`results/README.md`](results/README.md), and each run's report lists the tickets it got wrong. Main set is 70 tickets, holdout 30.
+
+| Model and prompt | Category, main / holdout | Priority, main / holdout | High-priority recall, main / holdout | Failed (main) | p95 latency (main) |
+| ---------------- | ------------------------ | ------------------------ | ------------------------------------ | ------------- | ------------------ |
+| Keyword baseline | 74.3% / 50.0%            | 67.1% / 53.3%            | 41.7% / 0%                           | 0             | 0 ms               |
+| qwen2.5:3b, v1   | 70.0% / 70.0%            | 67.1% / 56.7%            | 83.3% / 100%                         | 2             | 4463 ms            |
+| qwen2.5:3b, v2   | 70.0% / 70.0%            | 70.0% / 56.7%            | 83.3% / 100%                         | 0             | 2888 ms            |
+| qwen2.5:3b, v3   | 77.1% / 76.7%            | 81.4% / 86.7%            | 83.3% / 100%                         | 0             | 2451 ms            |
+| qwen2.5:3b, v4   | 80.0% / 80.0%            | 80.0% / 86.7%            | 58.3% / 60.0%                        | 0             | 2568 ms            |
+| qwen2.5:1.5b, v2 | 77.1% / 73.3%            | 51.4% / 50.0%            | 75.0% / 60.0%                        | 0             | 1455 ms            |
+| qwen2.5:1.5b, v4 | 84.3% / 80.0%            | 54.3% / 50.0%            | 100% / 100%                          | 0             | 2027 ms            |
+
+1. **Constrained output removes failures at no accuracy cost.** v2 is v1 with `json_schema` output and nothing else. Failed tickets went from 2 to 0 (main) and 1 to 0 (holdout), valid JSON on the first call from 95.7% to 100%, and p95 latency from 4.5 s to 2.9 s, because the slow tail was the broken replies and their repair calls. Accuracy did not change.
+2. **qwen2.5:3b never chose `shipping_delivery` with v1 or v2** (0 of 12 main, 0 of 5 holdout); it answered `refund_return` instead. The rules in v3 recovered 4 of 12 and moved most of the rest to `billing`; the examples in v4 recovered 8 of 12 and 4 of 5. qwen2.5:1.5b got all 12 right with every prompt, so this is a blind spot of the 3b model, not of the labels.
+3. **The priority rubric is the largest gain.** v1 and v2 rated most concrete order and account problems as low. v3 raised priority accuracy from 70.0% to 81.4% (main) and from 56.7% to 86.7% (holdout), keeping high-priority recall.
+4. **Examples trade urgent tickets for categories.** v4 adds 3 points of category accuracy over v3, but its high-priority recall falls to 58.3% (main) and 60% (holdout): it misses urgent tickets, the costliest mistake. It also doubles the prompt (856 against 437 input tokens with v2), so reference cost per correct item rises by about 45%.
+5. **The smaller model classifies, the larger one prioritizes.** qwen2.5:1.5b matches or beats 3b on category at about half the latency, but its priority accuracy stays near 50%: it marks many tickets high.
+6. **The keyword baseline shows why the holdout set exists.** It scores 74.3% on the main set, whose tickets were written while its keywords were, but 50% on the holdout set.
+
+**Recommendation:** qwen2.5:3b with triage.v3. It has no failures, the best priority accuracy, and keeps high-priority recall. Use v4 only if the category matters more than catching urgent tickets.
+
+**Limits of this eval.** One ticket moves the main set by 1.4 points and the holdout by 3.3, so gaps of a few points are noise. One person wrote and labeled every ticket. The holdout tickets were written before v3 and v4, but the v3 rules came from reading the v1 and v2 errors on both sets, so the holdout set is not fully blind. Each setting ran once at temperature 0.

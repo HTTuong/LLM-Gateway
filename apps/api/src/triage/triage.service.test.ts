@@ -343,6 +343,56 @@ describe('TriageService', () => {
     });
   });
 
+  describe('daily budget', () => {
+    const limited = (dailyTokenLimit: number | null, dailyCostLimitUsd: number | null = null) => ({
+      ...ctx,
+      limits: { dailyTokenLimit, dailyCostLimitUsd },
+    });
+
+    it('rejects a key that reached its daily token limit without calling the model', async () => {
+      const { service, llm, log } = setup(ok);
+      const first = await service.triage('charged twice', limited(1));
+      expect(first.meta.input_tokens).toBeGreaterThan(1);
+
+      const err = await expectAppError(
+        service.triage('another ticket', limited(1)),
+        'BUDGET_EXCEEDED',
+      );
+      expect(err.status).toBe(429);
+      expect(Number(err.headers['retry-after'])).toBeGreaterThan(0);
+      expect(llm.calls).toHaveLength(1);
+      expect(log.entries[1]).toMatchObject({
+        status: 'error',
+        errorCode: 'BUDGET_EXCEEDED',
+        llmCalls: 0,
+        inputTokens: 0,
+      });
+    });
+
+    it('rejects a key that reached its daily reference cost limit', async () => {
+      const { service } = setup(ok);
+      await service.triage('charged twice', limited(null, 0.000001));
+      await expectAppError(
+        service.triage('another ticket', limited(null, 0.000001)),
+        'BUDGET_EXCEEDED',
+      );
+    });
+
+    it('still serves cache hits over the limit, since they cost nothing', async () => {
+      const { service, llm } = setup(ok, { CACHE_TTL_SECONDS: '60' });
+      await service.triage('charged twice', limited(1));
+      const res = await service.triage('charged twice', limited(1));
+      expect(res.meta.cache_hit).toBe(true);
+      expect(llm.calls).toHaveLength(1);
+    });
+
+    it('allows the request when the usage query fails', async () => {
+      const { service, log } = setup(ok);
+      log.usageSince = () => Promise.reject(new Error('db down'));
+      await expect(service.triage('charged twice', limited(1))).resolves.toBeDefined();
+    });
+  });
+
   it('still answers when writing the request log fails', async () => {
     const { service, log } = setup(ok);
     log.failNext = true;

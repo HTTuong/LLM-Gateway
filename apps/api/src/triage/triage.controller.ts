@@ -26,6 +26,7 @@ export class TriageController {
     return this.triage.triage(parseBody(body), {
       requestId: req.requestId ?? 'unknown',
       apiKeyId: req.apiKeyId ?? null,
+      ...(req.apiKeyLimits ? { limits: req.apiKeyLimits } : {}),
     });
   }
 
@@ -68,6 +69,7 @@ export class TriageController {
       const out = await this.triage.triage(ticket, {
         requestId,
         apiKeyId: req.apiKeyId ?? null,
+        ...(req.apiKeyLimits ? { limits: req.apiKeyLimits } : {}),
         endpoint: '/v1/triage/stream',
         signal: abort.signal,
         onToken: (delta) => send('token', { delta }),

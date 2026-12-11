@@ -8,6 +8,7 @@ import {
 } from '@llm-gateway/shared';
 import { type Logger } from 'pino';
 import { z } from 'zod';
+import { type ApiKeyLimits, budgetError, hasLimits, startOfUtcDay } from '../budget/budget.js';
 import { cacheKey, ResponseCache } from '../cache/response-cache.js';
 import { ENV, type Env } from '../config/env.js';
 import { AppError } from '../common/errors.js';
@@ -38,6 +39,8 @@ export interface TriageContext {
   /** Aborts in-flight model calls, for example when a streaming client disconnects. */
   signal?: AbortSignal;
   endpoint?: string;
+  /** Daily limits of the calling key, checked before any model call. */
+  limits?: ApiKeyLimits;
 }
 
 /** JSON schema handed to providers that support constrained output. */
@@ -144,6 +147,7 @@ export class TriageService {
     }
 
     try {
+      await this.checkBudget(ctx);
       const result = await this.runWithRepair(ticket, promptVersion, stats, ctx);
       // A fallback answer is not cached, so the primary model gets the next request.
       if (!stats.fallbackUsed) this.cache.set(key, { result: { ...result }, model: stats.model });
@@ -170,6 +174,25 @@ export class TriageService {
       });
       throw error;
     }
+  }
+
+  /**
+   * Rejects the request once the key reached a daily limit. Cache hits are served
+   * before this check because they cost nothing. If the usage query fails, the
+   * request goes ahead: the request log is not a reason to refuse service.
+   */
+  private async checkBudget(ctx: TriageContext): Promise<void> {
+    if (!ctx.apiKeyId || !hasLimits(ctx.limits)) return;
+    const now = new Date();
+    let usage;
+    try {
+      usage = await this.requestLog.usageSince(ctx.apiKeyId, startOfUtcDay(now));
+    } catch (err) {
+      this.logger.error({ request_id: ctx.requestId, err }, 'budget check failed; allowing');
+      return;
+    }
+    const error = budgetError(ctx.limits, usage, now);
+    if (error) throw error;
   }
 
   private meta(

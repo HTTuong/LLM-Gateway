@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { type NextFunction, type Request, type Response } from 'express';
+import { type ApiKeyLimits } from '../budget/budget.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface RequestWithContext extends Request {
   requestId?: string;
   apiKeyId?: string;
+  apiKeyLimits?: ApiKeyLimits;
 }
 
 /** Accepts a caller-supplied UUID in x-request-id, otherwise generates one, and echoes it back. */

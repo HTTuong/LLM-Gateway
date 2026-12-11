@@ -1,5 +1,6 @@
 import { type ApiKeyRecord, type ApiKeyRepository } from '../../src/auth/api-key.repository.js';
 import { hashApiKey } from '../../src/auth/api-key.js';
+import { type Usage } from '../../src/budget/budget.js';
 import {
   type RequestLogEntry,
   type RequestLogRepository,
@@ -16,6 +17,15 @@ export class InMemoryRequestLog implements RequestLogRepository {
     }
     this.entries.push(entry);
     return Promise.resolve();
+  }
+
+  /** Ignores `since`: tests run within one day. */
+  usageSince(apiKeyId: string): Promise<Usage> {
+    const mine = this.entries.filter((e) => e.apiKeyId === apiKeyId);
+    return Promise.resolve({
+      tokens: mine.reduce((n, e) => n + e.inputTokens + e.outputTokens, 0),
+      costUsd: mine.reduce((n, e) => n + e.costUsd, 0),
+    });
   }
 }
 

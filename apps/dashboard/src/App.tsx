@@ -1,10 +1,12 @@
 import { type DailyMetric } from '@llm-gateway/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError, fetchDailyMetrics } from './api.js';
+import { Charts } from './components/Charts.js';
+import { DailyTable } from './components/DailyTable.js';
 import { Filters } from './components/Filters.js';
 import { KeyForm } from './components/KeyForm.js';
 import { StatTiles } from './components/StatTiles.js';
-import { ALL_MODELS, filterByModel, modelsOf, totals } from './data.js';
+import { ALL_MODELS, dayRange, filterByModel, modelsOf, totals } from './data.js';
 
 const KEY_STORAGE = 'llm-gateway.api-key';
 
@@ -105,7 +107,16 @@ export function App() {
               No requests in the last {data.days} days. Send one to POST /v1/triage.
             </div>
           ) : (
-            <StatTiles totals={totals(rows)} days={data.days} />
+            <>
+              <StatTiles totals={totals(rows)} days={data.days} />
+              <Charts
+                rows={rows}
+                days={dayRange(data.days)}
+                allModels={models}
+                models={modelsOf(rows)}
+              />
+              <DailyTable rows={rows} />
+            </>
           )}
         </div>
       )}

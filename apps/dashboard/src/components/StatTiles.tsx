@@ -25,7 +25,7 @@ export function StatTiles({ totals: t, days }: Props) {
     {
       label: 'Reference cost',
       value: formatUsd(t.costUsd),
-      note: 'list-price estimate, not billed',
+      note: 'estimate, not billed',
     },
     {
       label: 'Tokens',

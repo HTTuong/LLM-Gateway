@@ -1,0 +1,43 @@
+{
+  "name": "llm-gateway",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @llm-gateway/shared",
+    "build": "npm run build:shared && npm run build -w @llm-gateway/api && npm run build -w @llm-gateway/dashboard",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run build:shared && npm run test --workspaces --if-present",
+    "check:secrets": "node scripts/secret-scan.mjs --all",
+    "check:style": "node scripts/style-check.mjs",
+    "prepare": "simple-git-hooks || true"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "node scripts/secret-scan.mjs --staged && node scripts/style-check.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "simple-git-hooks": "^2.14.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "@swc/core@1.16.30": true,
+    "simple-git-hooks@2.14.0": true
+  }
+}

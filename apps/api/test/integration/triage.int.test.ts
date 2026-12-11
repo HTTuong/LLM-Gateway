@@ -93,6 +93,48 @@ describe('POST /v1/triage with Postgres', () => {
     expect(count).toBe(0);
   });
 
+  it('serves a repeated ticket from the cache and logs the hit', async () => {
+    const send = () =>
+      request(app.getHttpServer())
+        .post('/v1/triage')
+        .set('x-api-key', key)
+        .send({ ticket: 'The parcel tracking page shows nothing' });
+    const first = await send();
+    const second = await send();
+    expect(first.body.meta.cache_hit).toBe(false);
+    expect(second.body.meta.cache_hit).toBe(true);
+    expect(second.body.result).toEqual(first.body.result);
+
+    const row = await prisma.requestLog.findUniqueOrThrow({
+      where: { id: second.body.meta.request_id },
+    });
+    expect(row).toMatchObject({ cacheHit: true, llmCalls: 0, inputTokens: 0, status: 'ok' });
+    expect(Number(row.costUsd)).toBe(0);
+  });
+
+  it('enforces a daily token limit stored on the key', async () => {
+    const limitedKey = generateApiKey();
+    const { id } = await app.get(PrismaApiKeyRepository).ensure('integration-limited', limitedKey);
+    await prisma.apiKey.update({ where: { id }, data: { dailyTokenLimit: 1 } });
+    const send = (ticket: string) =>
+      request(app.getHttpServer()).post('/v1/triage').set('x-api-key', limitedKey).send({ ticket });
+
+    try {
+      expect((await send('First ticket of the day')).status).toBe(200);
+      const res = await send('Second ticket of the day');
+      expect(res.status).toBe(429);
+      expect(res.body.error.code).toBe('BUDGET_EXCEEDED');
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      const row = await prisma.requestLog.findUniqueOrThrow({
+        where: { id: res.body.error.request_id },
+      });
+      expect(row).toMatchObject({ status: 'error', errorCode: 'BUDGET_EXCEEDED', llmCalls: 0 });
+    } finally {
+      await prisma.requestLog.deleteMany({ where: { apiKeyId: id } });
+      await prisma.apiKey.delete({ where: { id } });
+    }
+  });
+
   it('rejects a key that is not in the database', async () => {
     const res = await request(app.getHttpServer())
       .post('/v1/triage')

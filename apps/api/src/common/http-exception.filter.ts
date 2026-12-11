@@ -43,6 +43,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       status = exception.status;
       code = exception.code;
       message = exception.message;
+      res.set(exception.headers);
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       code = fromStatus(status);

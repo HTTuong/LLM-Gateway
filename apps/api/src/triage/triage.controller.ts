@@ -3,6 +3,7 @@ import { type ErrorResponse, TriageRequestSchema, type TriageResponse } from '@l
 import { type Response } from 'express';
 import { ApiKeyGuard } from '../auth/api-key.guard.js';
 import { AppError } from '../common/errors.js';
+import { RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import { type RequestWithContext } from '../common/request-id.js';
 import { TriageService } from './triage.service.js';
 
@@ -15,7 +16,7 @@ function parseBody(body: unknown): string {
 }
 
 @Controller('v1/triage')
-@UseGuards(ApiKeyGuard)
+@UseGuards(ApiKeyGuard, RateLimitGuard)
 export class TriageController {
   constructor(private readonly triage: TriageService) {}
 
@@ -25,6 +26,7 @@ export class TriageController {
     return this.triage.triage(parseBody(body), {
       requestId: req.requestId ?? 'unknown',
       apiKeyId: req.apiKeyId ?? null,
+      ...(req.apiKeyLimits ? { limits: req.apiKeyLimits } : {}),
     });
   }
 
@@ -67,6 +69,7 @@ export class TriageController {
       const out = await this.triage.triage(ticket, {
         requestId,
         apiKeyId: req.apiKeyId ?? null,
+        ...(req.apiKeyLimits ? { limits: req.apiKeyLimits } : {}),
         endpoint: '/v1/triage/stream',
         signal: abort.signal,
         onToken: (delta) => send('token', { delta }),

@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     include: ['test/integration/**/*.test.ts'],
     environment: 'node',
-    env: { LOG_LEVEL: 'silent' },
+    env: { LOG_LEVEL: 'silent', LLM_RETRY_BASE_MS: '0' },
     fileParallelism: false,
   },
 });

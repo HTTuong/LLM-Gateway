@@ -18,6 +18,7 @@ export class ApiKeyGuard implements CanActivate {
     if (!record) throw new AppError('UNAUTHORIZED', 'Invalid or inactive API key.');
 
     req.apiKeyId = record.id;
+    if (record.limits) req.apiKeyLimits = record.limits;
     return true;
   }
 }

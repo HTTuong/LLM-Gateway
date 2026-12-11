@@ -19,6 +19,7 @@
   --critical: #dc3c3d;
   --critical-text: #b3261e;
   --good-text: #006c10;
+  --good: #0aac23;
   --focus: #257de0;
   --wash: rgba(11, 11, 11, 0.04);
 }
@@ -44,6 +45,7 @@
     --critical: #dc3c3d;
     --critical-text: #f28b82;
     --good-text: #53c556;
+    --good: #0aac23;
     --focus: #338ced;
     --wash: rgba(255, 255, 255, 0.06);
   }
@@ -357,4 +359,33 @@ details > summary {
   cursor: pointer;
   color: var(--text-secondary);
   margin-top: 8px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status > span[aria-hidden] {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.status.ok > span[aria-hidden] {
+  background: var(--good);
+}
+
+.status.error {
+  color: var(--critical-text);
+}
+
+.status.error > span[aria-hidden] {
+  background: var(--critical);
 }

@@ -5,13 +5,14 @@ import { Charts } from './components/Charts.js';
 import { DailyTable } from './components/DailyTable.js';
 import { Filters } from './components/Filters.js';
 import { KeyForm } from './components/KeyForm.js';
+import { RecentRequests } from './components/RecentRequests.js';
 import { StatTiles } from './components/StatTiles.js';
 import { ALL_MODELS, dayRange, filterByModel, modelsOf, totals } from './data.js';
 
 const KEY_STORAGE = 'llm-gateway.api-key';
 
 interface Loaded {
-  /** Which request produced this data: "<days>" for the current key. */
+  /** Which request produced this data: "<days>|<refresh count>" for the current key. */
   query: string;
   days: number;
   rows: DailyMetric[];
@@ -29,7 +30,8 @@ export function App() {
   const [model, setModel] = useState(ALL_MODELS);
   const [data, setData] = useState<Loaded | null>(null);
   const [failure, setFailure] = useState<LoadError | null>(null);
-  const query = String(days);
+  const [refresh, setRefresh] = useState(0);
+  const query = `${days}|${refresh}`;
 
   const signIn = (key: string) => {
     sessionStorage.setItem(KEY_STORAGE, key);
@@ -49,7 +51,7 @@ export function App() {
     const abort = new AbortController();
     fetchDailyMetrics(apiKey, days, abort.signal)
       .then((res) => {
-        setData({ query: String(days), days: res.days, rows: res.rows });
+        setData({ query: `${days}|${refresh}`, days: res.days, rows: res.rows });
         setFailure(null);
       })
       .catch((e: unknown) => {
@@ -62,12 +64,12 @@ export function App() {
           return;
         }
         setFailure({
-          query: String(days),
+          query: `${days}|${refresh}`,
           message: e instanceof Error ? e.message : 'Loading failed.',
         });
       });
     return () => abort.abort();
-  }, [apiKey, days]);
+  }, [apiKey, days, refresh]);
 
   // While a new range loads, the previous render stays on screen, dimmed.
   const error = failure?.query === query ? failure.message : null;
@@ -87,9 +89,14 @@ export function App() {
             Times are UTC days. Costs are reference costs from config/models.json, not invoices.
           </span>
         </div>
-        <button type="button" onClick={() => signOut()}>
-          Change key
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" onClick={() => setRefresh((n) => n + 1)}>
+            Refresh
+          </button>
+          <button type="button" onClick={() => signOut()}>
+            Change key
+          </button>
+        </div>
       </header>
 
       <Filters days={days} onDays={setDays} model={selected} models={models} onModel={setModel} />
@@ -121,6 +128,11 @@ export function App() {
         </div>
       )}
       {!data && !error && <p className="muted">Loading...</p>}
+      <RecentRequests
+        apiKey={apiKey}
+        refresh={refresh}
+        model={selected === ALL_MODELS ? null : selected}
+      />
     </main>
   );
 }

@@ -124,4 +124,51 @@ describe('HTTP API (in-memory repositories, mock LLM)', () => {
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
+
+  it('streams token events and a final result event over SSE', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/triage/stream')
+      .set('x-api-key', KEY)
+      .send({ ticket: 'I was charged twice' });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/text\/event-stream/);
+    const events = res.text
+      .trim()
+      .split('\n\n')
+      .map((block) => {
+        const [eventLine, dataLine] = block.split('\n');
+        return { event: eventLine?.slice(7), data: JSON.parse(dataLine?.slice(6) ?? 'null') };
+      });
+    expect(events[0]?.event).toBe('token');
+    const last = events.at(-1);
+    expect(last?.event).toBe('result');
+    expect(last?.data.result).toEqual(VALID_RESULT);
+    expect(last?.data.meta.request_id).toBe(res.headers['x-request-id']);
+    const logged = log.entries.find((e) => e.id === res.headers['x-request-id']);
+    expect(logged?.endpoint).toBe('/v1/triage/stream');
+  });
+
+  it('returns a normal JSON error when the stream fails before the first event', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/triage/stream')
+      .set('x-api-key', KEY)
+      .send({ ticket: 'PROVIDER_DOWN' });
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('LLM_UNAVAILABLE');
+  });
+
+  it('includes reference cost, cost basis and ttft in meta', async () => {
+    const res = await post({ ticket: 'I was charged twice' });
+    expect(res.body.meta.cost_usd).toBeGreaterThan(0);
+    expect(res.body.meta.cost_basis).toMatch(/^reference:/);
+    expect(res.body.meta).toHaveProperty('ttft_ms');
+  });
+
+  it('validates the metrics days parameter', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/metrics/daily?days=500')
+      .set('x-api-key', KEY);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_INPUT');
+  });
 });

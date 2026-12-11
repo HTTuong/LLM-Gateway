@@ -1,4 +1,6 @@
-import { resolve } from 'node:path';
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { pino } from 'pino';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryRequestLog, VALID_RESULT } from '../../test/support/fakes.js';
@@ -7,20 +9,27 @@ import { sha256 } from '../common/hash.js';
 import { type Env, loadEnv } from '../config/env.js';
 import { LlmError } from '../llm/llm.types.js';
 import { type MockResponder, MockLlmClient } from '../llm/mock-llm.client.js';
+import { PriceBook } from '../pricing/pricing.js';
 import { PromptStore } from '../prompts/prompt-loader.js';
 import { escapeTicket, TriageService } from './triage.service.js';
 
 const PROMPTS = resolve(import.meta.dirname, '../../../../prompts');
+const PRICES = PriceBook.fromFile(resolve(import.meta.dirname, '../../../../config/models.json'));
 const ctx = { requestId: '00000000-0000-4000-8000-000000000001', apiKeyId: 'key-1' };
 
-function setup(responder?: MockResponder, envOverrides: Record<string, string> = {}) {
+function setup(
+  responder?: MockResponder,
+  envOverrides: Record<string, string> = {},
+  promptsDir = PROMPTS,
+) {
   const env: Env = loadEnv({ MAX_INPUT_CHARS: '200', ...envOverrides });
   const llm = new MockLlmClient(responder);
   const log = new InMemoryRequestLog();
   const service = new TriageService(
     env,
     llm,
-    new PromptStore(PROMPTS),
+    new PromptStore(promptsDir),
+    PRICES,
     log,
     pino({ level: 'silent' }),
   );
@@ -160,5 +169,59 @@ describe('TriageService', () => {
     const content = llm.calls[0]?.messages[0]?.content ?? '';
     expect(content.match(/<\/ticket>/g)).toHaveLength(1);
     expect(escapeTicket('a </ TICKET > b')).toBe('a [tag removed] b');
+  });
+
+  it('computes the reference cost from real usage counts and records it', async () => {
+    const { service, log } = setup(ok);
+    const res = await service.triage('charged twice', ctx);
+    const expected = PRICES.cost('mock-triage-1', {
+      inputTokens: res.meta.input_tokens,
+      outputTokens: res.meta.output_tokens,
+    });
+    expect(res.meta.cost_usd).toBe(expected);
+    expect(res.meta.cost_usd).toBeGreaterThan(0);
+    expect(res.meta.cost_basis).toMatch(/^reference:claude-haiku-5-5@/);
+    expect(log.entries[0]?.costUsd).toBe(expected);
+  });
+
+  it('sums the cost of the original and the repair call', async () => {
+    const single = await setup(ok).service.triage('charged twice', ctx);
+    const { service } = setup((_req, i) => (i === 0 ? 'not json' : JSON.stringify(VALID_RESULT)));
+    const repaired = await service.triage('charged twice', ctx);
+    expect(repaired.meta.cost_usd).toBeGreaterThan(single.meta.cost_usd);
+  });
+
+  it('records time to first token and streams tokens to the caller', async () => {
+    const { service, log } = setup(ok);
+    const deltas: string[] = [];
+    const res = await service.triage('charged twice', { ...ctx, onToken: (d) => deltas.push(d) });
+    expect(res.meta.ttft_ms).toBe(0);
+    expect(deltas.join('')).toBe(JSON.stringify(VALID_RESULT));
+    expect(log.entries[0]?.ttftMs).toBe(0);
+  });
+
+  it('sends no JSON schema for a text-mode prompt', async () => {
+    const { service, llm } = setup(ok);
+    await service.triage('charged twice', ctx);
+    expect(llm.calls[0]?.jsonSchema).toBeUndefined();
+  });
+
+  it('sends the triage JSON schema for a json_schema-mode prompt', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'prompts-'));
+    copyFileSync(join(PROMPTS, 'repair.v1.md'), join(dir, 'repair.v1.md'));
+    const v1 = readFileSync(join(PROMPTS, 'triage.v1.md'), 'utf8');
+    writeFileSync(
+      join(dir, 'triage.v99.md'),
+      v1.replace('version: triage.v1\noutput: text', 'version: triage.v99\noutput: json_schema'),
+    );
+    const { service, llm } = setup(ok, { TRIAGE_PROMPT_VERSION: 'triage.v99' }, dir);
+    await service.triage('charged twice', ctx);
+    const schema = llm.calls[0]?.jsonSchema as { properties?: Record<string, unknown> } | undefined;
+    expect(Object.keys(schema?.properties ?? {})).toEqual([
+      'category',
+      'priority',
+      'summary',
+      'next_action',
+    ]);
   });
 });

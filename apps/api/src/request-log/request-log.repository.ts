@@ -16,7 +16,9 @@ export interface RequestLogEntry {
   errorCode: string | null;
   inputTokens: number;
   outputTokens: number;
+  costUsd: number;
   latencyMs: number;
+  ttftMs: number | null;
   cacheHit: boolean;
   schemaFailed: boolean;
   repaired: boolean;

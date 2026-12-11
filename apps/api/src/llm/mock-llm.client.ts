@@ -55,6 +55,7 @@ export class MockLlmClient implements LlmClient {
       ? this.responder(request, index)
       : heuristicTriage(lastUserTicket(request));
     if (out instanceof Error) return Promise.reject(out);
+    request.onToken?.(out);
 
     const inputText = request.system + request.messages.map((m) => m.content).join('\n');
     return Promise.resolve({
@@ -62,6 +63,7 @@ export class MockLlmClient implements LlmClient {
       model: request.model,
       usage: { inputTokens: estimateTokens(inputText), outputTokens: estimateTokens(out) },
       stopReason: 'end_turn',
+      ttftMs: 0,
     });
   }
 }

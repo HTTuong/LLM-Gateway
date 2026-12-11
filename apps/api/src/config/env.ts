@@ -10,7 +10,11 @@ export const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
   DATABASE_URL: z.string().default('postgresql://gateway:gateway@localhost:5432/gateway'),
   PROMPTS_DIR: z.string().default(resolve(process.cwd(), '../../prompts')),
-  LLM_PROVIDER: z.enum(['mock']).default('mock'),
+  PRICE_CONFIG_PATH: z.string().default(resolve(process.cwd(), '../../config/models.json')),
+  LLM_PROVIDER: z.enum(['mock', 'ollama']).default('mock'),
+  OLLAMA_BASE_URL: z.url().default('http://localhost:11434'),
+  /** Per-call timeout for the model, in milliseconds. */
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
   LLM_MODEL: z.string().min(1).default('mock-triage-1'),
   TRIAGE_PROMPT_VERSION: z.string().default('triage.v1'),
   REDACT_INPUT: bool.default(false),

@@ -21,6 +21,7 @@ COPY --from=build /app/apps/api/prisma.config.ts apps/api/prisma.config.ts
 COPY --from=build /app/apps/api/prisma apps/api/prisma
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY prompts prompts
+COPY config config
 USER node
 EXPOSE 3000
 WORKDIR /app/apps/api

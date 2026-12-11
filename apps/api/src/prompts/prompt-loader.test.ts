@@ -7,7 +7,20 @@ describe('parsePrompt', () => {
     const p = parsePrompt(
       '---\nversion: x.v1\n---\n\n# System\n\nBe brief.\n\n# User\n\nHi {{name}}\n',
     );
-    expect(p).toEqual({ version: 'x.v1', system: 'Be brief.', user: 'Hi {{name}}' });
+    expect(p).toEqual({
+      version: 'x.v1',
+      output: 'text',
+      system: 'Be brief.',
+      user: 'Hi {{name}}',
+    });
+  });
+
+  it('reads the output mode', () => {
+    const p = parsePrompt('---\nversion: x.v2\noutput: json_schema\n---\n# User\nhi');
+    expect(p.output).toBe('json_schema');
+    expect(() => parsePrompt('---\nversion: x.v3\noutput: yaml\n---\n# User\nhi')).toThrow(
+      /output mode/,
+    );
   });
 
   it('rejects a file without front matter', () => {

@@ -18,7 +18,14 @@ export interface TriageMeta {
   prompt_version: string;
   input_tokens: number;
   output_tokens: number;
+  /** Total gateway latency for this request. */
   latency_ms: number;
+  /** Time to first token of the first model call; null when not streamed or served from cache. */
+  ttft_ms: number | null;
+  /** Reference cost in USD from config/models.json; not an invoice. */
+  cost_usd: number;
+  /** Which reference price produced cost_usd, for example "reference:claude-haiku-5-5@2026-12-08". */
+  cost_basis: string;
   cache_hit: boolean;
   schema_failed: boolean;
   repaired: boolean;
@@ -52,4 +59,27 @@ export interface ErrorResponse {
     message: string;
     request_id: string;
   };
+}
+
+/** One row of GET /v1/metrics/daily: aggregates per UTC day and model. */
+export interface DailyMetric {
+  day: string;
+  model: string;
+  requests: number;
+  errors: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number;
+  latency_p50_ms: number | null;
+  latency_p95_ms: number | null;
+  ttft_p50_ms: number | null;
+  ttft_p95_ms: number | null;
+  cache_hits: number;
+  schema_failures: number;
+  repairs: number;
+}
+
+export interface DailyMetricsResponse {
+  days: number;
+  rows: DailyMetric[];
 }

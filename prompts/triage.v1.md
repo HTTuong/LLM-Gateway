@@ -1,5 +1,6 @@
 ---
 version: triage.v1
+output: text
 ---
 
 # System

@@ -91,3 +91,30 @@ export interface DailyMetricsResponse {
   days: number;
   rows: DailyMetric[];
 }
+
+/** One row of GET /v1/requests. Ticket text and its hash are never returned. */
+export interface RecentRequest {
+  id: string;
+  created_at: string;
+  endpoint: string;
+  model: string;
+  prompt_version: string;
+  status: 'ok' | 'error';
+  error_code: ErrorCode | null;
+  input_tokens: number;
+  output_tokens: number;
+  /** Reference cost in USD; not an invoice. */
+  cost_usd: number;
+  latency_ms: number;
+  ttft_ms: number | null;
+  cache_hit: boolean;
+  schema_failed: boolean;
+  repaired: boolean;
+  llm_calls: number;
+  retries: number;
+  fallback_used: boolean;
+}
+
+export interface RecentRequestsResponse {
+  rows: RecentRequest[];
+}

@@ -21,11 +21,13 @@ import {
   PrismaRequestLogRepository,
   REQUEST_LOG_REPOSITORY,
 } from './request-log/request-log.repository.js';
+import { RequestsController } from './request-log/requests.controller.js';
+import { RequestsRepository } from './request-log/requests.repository.js';
 import { TriageController } from './triage/triage.controller.js';
 import { TriageService } from './triage/triage.service.js';
 
 @Module({
-  controllers: [HealthController, TriageController, MetricsController],
+  controllers: [HealthController, TriageController, MetricsController, RequestsController],
   providers: [
     { provide: ENV, useFactory: () => loadEnv() },
     { provide: LOGGER, inject: [ENV], useFactory: (env: Env) => createLogger(env.LOG_LEVEL) },
@@ -54,6 +56,7 @@ import { TriageService } from './triage/triage.service.js';
     },
     PrismaService,
     MetricsRepository,
+    RequestsRepository,
     PrismaApiKeyRepository,
     { provide: API_KEY_REPOSITORY, useExisting: PrismaApiKeyRepository },
     { provide: REQUEST_LOG_REPOSITORY, useClass: PrismaRequestLogRepository },

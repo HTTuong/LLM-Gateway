@@ -164,6 +164,22 @@ describe('HTTP API (in-memory repositories, mock LLM)', () => {
     expect(res.body.meta).toHaveProperty('ttft_ms');
   });
 
+  it.each(['limit=0', 'limit=500', 'status=maybe'])(
+    'validates the requests query (%s)',
+    async (query) => {
+      const res = await request(app.getHttpServer())
+        .get(`/v1/requests?${query}`)
+        .set('x-api-key', KEY);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('INVALID_INPUT');
+    },
+  );
+
+  it('requires a key for the request list', async () => {
+    const res = await request(app.getHttpServer()).get('/v1/requests');
+    expect(res.status).toBe(401);
+  });
+
   it('validates the metrics days parameter', async () => {
     const res = await request(app.getHttpServer())
       .get('/v1/metrics/daily?days=500')

@@ -60,7 +60,7 @@ describe('HTTP API (in-memory repositories, mock LLM)', () => {
     expect(res.body.meta.request_id).toBe(res.headers['x-request-id']);
     expect(res.body.meta).toMatchObject({
       provider: 'mock',
-      prompt_version: 'triage.v1',
+      prompt_version: 'triage.v3',
       llm_calls: 1,
     });
   });

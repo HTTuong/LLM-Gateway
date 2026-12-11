@@ -23,7 +23,8 @@ export const EnvSchema = z.object({
   LLM_MODEL: z.string().min(1).default('mock-triage-1'),
   /** Optional second model on the same provider, used when LLM_MODEL fails after retries. */
   LLM_FALLBACK_MODEL: z.string().min(1).optional(),
-  TRIAGE_PROMPT_VERSION: z.string().default('triage.v1'),
+  /** triage.v3 won the eval in eval/README.md (json_schema output, priority rubric). */
+  TRIAGE_PROMPT_VERSION: z.string().default('triage.v3'),
   /** Requests per minute per API key on the triage endpoints (token bucket). 0 disables. */
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(0).default(60),
   /** Exact-match response cache lifetime. 0 disables the cache. */

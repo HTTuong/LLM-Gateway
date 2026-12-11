@@ -63,6 +63,6 @@ Runs on an 8 GB Apple M1 with Ollama, temperature 0 and seed 42, one run per set
 5. **The smaller model classifies, the larger one prioritizes.** qwen2.5:1.5b matches or beats 3b on category at about half the latency, but its priority accuracy stays near 50%: it marks many tickets high.
 6. **The keyword baseline shows why the holdout set exists.** It scores 74.3% on the main set, whose tickets were written while its keywords were, but 50% on the holdout set.
 
-**Recommendation:** qwen2.5:3b with triage.v3. It has no failures, the best priority accuracy, and keeps high-priority recall. Use v4 only if the category matters more than catching urgent tickets.
+**Recommendation:** qwen2.5:3b with triage.v3, the default prompt since this eval. It has no failures, the best priority accuracy, and keeps high-priority recall. Use v4 only if the category matters more than catching urgent tickets.
 
 **Limits of this eval.** One ticket moves the main set by 1.4 points and the holdout by 3.3, so gaps of a few points are noise. One person wrote and labeled every ticket. The holdout tickets were written before v3 and v4, but the v3 rules came from reading the v1 and v2 errors on both sets, so the holdout set is not fully blind. Each setting ran once at temperature 0.

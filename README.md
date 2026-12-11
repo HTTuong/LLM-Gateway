@@ -22,3 +22,13 @@ WHERE name = 'dev-seed';
 ```
 
 The cache and the rate limiter live in process memory, which suits a single instance. Several instances would need a shared store such as Redis.
+
+## Dashboard
+
+A small React page over `GET /v1/metrics/daily` and `GET /v1/requests`, scoped to one API key:
+
+- totals for the chosen range (requests, error rate, cache hit rate, reference cost, tokens, retries and fallbacks);
+- requests per day by outcome, reference cost per day, and latency or TTFT p50/p95 per model;
+- a daily table with every charted number, and the last 50 requests (ticket text is never shown).
+
+Open it at http://localhost:8080 with Docker Compose, or run `npm run dev -w @llm-gateway/dashboard` (http://localhost:5173, proxied to the API on port 3000). Sign in with an API key, for example `SEED_API_KEY` from `.env`. The key stays in the tab's session storage.
